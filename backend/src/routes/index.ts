@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import { accountsRouter } from "./accounts.routes.js";
 import { authRouter } from "./auth.routes.js";
+import { billsRouter } from "./bills.routes.js";
 import { healthRouter } from "./health.routes.js";
 import { importsRouter } from "./imports.routes.js";
 import { transactionsRouter } from "./transactions.routes.js";
@@ -14,3 +15,4 @@ apiRouter.use(authRouter);
 apiRouter.use(accountsRouter);
 apiRouter.use(transactionsRouter);
 apiRouter.use(importsRouter);
+apiRouter.use(billsRouter);

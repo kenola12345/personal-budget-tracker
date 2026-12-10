@@ -24,6 +24,10 @@ export const createAccountSchema = z.object({
   /** Omitted = the user's main currency. */
   currency: z.enum(CURRENCY_CODES).optional(),
   groupId: z.string().min(1).nullish(),
+  /** Cards: the bank account that pays the bill. */
+  linkedAccountId: z.string().min(1).nullish(),
+  closingDay: z.number().int().min(1).max(31).nullish(),
+  paymentDay: z.number().int().min(1).max(31).nullish(),
   color: hexColor.optional(),
   icon: z.string().trim().min(1).max(8).optional(),
   includeInTotal: z.boolean().optional(),
@@ -71,6 +75,9 @@ export type Account = {
   includeInTotal: boolean;
   includeInForecast: boolean;
   archived: boolean;
+  linkedAccountId: string | null;
+  closingDay: number | null;
+  paymentDay: number | null;
   /** Latest snapshot in the account's own currency (smallest unit), or null if never recorded. */
   balance: number | null;
   balanceAt: string | null;

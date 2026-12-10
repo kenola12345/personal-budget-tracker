@@ -3,11 +3,13 @@ import type { RouteObject } from "react-router";
 import { RootLayout } from "./root-layout";
 import { GuestOnly, RequireAuth } from "./route-guards";
 import { BalancesPage } from "./routes/balances-page";
+import { BillsPage } from "./routes/bills-page";
 import { CategoriesPage } from "./routes/categories-page";
 import { HomePage } from "./routes/home-page";
 import { ImportPage } from "./routes/import-page";
 import { LoginPage } from "./routes/login-page";
 import { NotFoundPage } from "./routes/not-found-page";
+import { RecurringPage } from "./routes/recurring-page";
 import { TransactionsPage } from "./routes/transactions-page";
 
 /** All routes in one place. Add a page: create it in routes/, add one line here. */
@@ -22,6 +24,8 @@ export const routes: RouteObject[] = [
           { path: "/", element: <HomePage /> },
           { path: "/balances", element: <BalancesPage /> },
           { path: "/transactions", element: <TransactionsPage /> },
+          { path: "/bills", element: <BillsPage /> },
+          { path: "/recurring", element: <RecurringPage /> },
           { path: "/import", element: <ImportPage /> },
           { path: "/categories", element: <CategoriesPage /> },
         ],

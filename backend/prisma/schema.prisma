@@ -35,6 +35,7 @@ model User {
   bills            Bill[]
   importBatches    ImportBatch[]
   categoryRules    CategoryRule[]
+  recurrings       Recurring[]
 
   @@map("users")
 }
@@ -84,6 +85,13 @@ model Account {
   transactions      Transaction[]
   importBatches     ImportBatch[]
   bills             Bill[]
+  recurringItems    Recurring[]
+  /// Cards: the bank account that pays the bill. Deleting that bank just unlinks the card.
+  linkedAccountId   String?
+  linkedAccount     Account?          @relation("LinkedBank", fields: [linkedAccountId], references: [id], onDelete: SetNull)
+  linkedCards       Account[]         @relation("LinkedBank")
+  closingDay        Int?
+  paymentDay        Int?
 
   @@index([userId])
   @@map("accounts")
@@ -115,21 +123,22 @@ enum PaymentType {
 }
 
 model Category {
-  id           String             @id @default(cuid())
-  userId       String
-  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  parentId     String?
+  id             String             @id @default(cuid())
+  userId         String
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId       String?
   // NoAction (checked at statement end), not Restrict: deleting a user cascades to everything at once.
-  parent       Category?          @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction)
-  children     Category[]         @relation("CategoryTree")
-  name         String
-  color        String
-  icon         String
-  direction    Direction
-  sortOrder    Int
-  transactions Transaction[]
-  splits       TransactionSplit[]
-  rules        CategoryRule[]
+  parent         Category?          @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction)
+  children       Category[]         @relation("CategoryTree")
+  name           String
+  color          String
+  icon           String
+  direction      Direction
+  sortOrder      Int
+  transactions   Transaction[]
+  splits         TransactionSplit[]
+  rules          CategoryRule[]
+  recurringItems Recurring[]
 
   @@index([userId])
   @@map("categories")
@@ -244,4 +253,34 @@ model CategoryRule {
 
   @@index([userId])
   @@map("category_rules")
+}
+
+enum Frequency {
+  MONTHLY
+  YEARLY
+  WEEKLY
+}
+
+model Recurring {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  /// Smallest unit of the account's currency. Always positive; `direction` gives the sign.
+  amount      Int
+  direction   Direction
+  frequency   Frequency
+  /// MONTHLY / YEARLY. A short month uses its last day.
+  dayOfMonth  Int?
+  monthOfYear Int?
+  /// WEEKLY: 0 = Sunday.
+  dayOfWeek   Int?
+  accountId   String
+  account     Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  active      Boolean   @default(true)
+
+  @@index([userId])
+  @@map("recurring_items")
 }

@@ -136,7 +136,14 @@ export function BalancesView({ mainCurrency }: Props) {
             >
               <ul className="flex flex-col gap-2">
                 {section.accounts.map((a) => (
-                  <AccountRow key={a.id} account={a} mainCurrency={mainCurrency} />
+                  <AccountRow
+                    key={a.id}
+                    account={a}
+                    mainCurrency={mainCurrency}
+                    bankOptions={data.accounts.filter(
+                      (b) => b.kind !== "CREDIT_CARD" && !b.archived && b.currency === a.currency,
+                    )}
+                  />
                 ))}
               </ul>
             </SortableContext>

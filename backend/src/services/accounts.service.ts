@@ -35,6 +35,9 @@ export function toAccount(row: AccountRow, latest?: Latest): Account {
     includeInTotal: row.includeInTotal,
     includeInForecast: row.includeInForecast,
     archived: row.archived,
+    linkedAccountId: row.linkedAccountId,
+    closingDay: row.closingDay,
+    paymentDay: row.paymentDay,
     balance: latest?.amount ?? null,
     balanceAt: latest?.takenAt.toISOString() ?? null,
   };
@@ -63,6 +66,22 @@ async function assertGroupOwned(userId: string, groupId: string | null | undefin
   if (!group) throw new AppError("NOT_FOUND", "Group not found");
 }
 
+/** The paying bank must be the user's own, not a card, and in the same currency as the card. */
+async function assertLinkedBank(
+  userId: string,
+  linkedAccountId: string | null | undefined,
+  currency: string,
+): Promise<void> {
+  if (!linkedAccountId) return;
+  const bank = await prisma.account.findFirst({ where: { id: linkedAccountId, userId } });
+  if (!bank) throw new AppError("NOT_FOUND", "Account not found");
+  if (bank.kind === "CREDIT_CARD" || bank.currency !== currency) {
+    throw new AppError("VALIDATION_ERROR", "Some fields are invalid", [
+      { field: "linkedAccountId", message: "Choose a non-card account in the same currency" },
+    ]);
+  }
+}
+
 export async function listAccounts(userId: string): Promise<Account[]> {
   const [rows, latest] = await Promise.all([
     prisma.account.findMany({ where: { userId }, orderBy: { sortOrder: "asc" } }),
@@ -74,6 +93,7 @@ export async function listAccounts(userId: string): Promise<Account[]> {
 export async function createAccount(userId: string, input: CreateAccountInput): Promise<Account> {
   await assertGroupOwned(userId, input.groupId);
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  await assertLinkedBank(userId, input.linkedAccountId, input.currency ?? user.mainCurrency);
   const last = await prisma.account.aggregate({ where: { userId }, _max: { sortOrder: true } });
 
   const row = await prisma.$transaction(async (tx) => {
@@ -87,6 +107,9 @@ export async function createAccount(userId: string, input: CreateAccountInput): 
         // Default to the main currency, but the account may be in any other currency.
         currency: input.currency ?? user.mainCurrency,
         groupId: input.groupId ?? null,
+        linkedAccountId: input.linkedAccountId ?? null,
+        closingDay: input.closingDay ?? null,
+        paymentDay: input.paymentDay ?? null,
         color: input.color ?? DEFAULT_COLOR,
         icon: input.icon ?? DEFAULT_ICON,
         includeInTotal: input.includeInTotal ?? true,
@@ -110,8 +133,14 @@ export async function updateAccount(
   id: string,
   input: UpdateAccountInput,
 ): Promise<Account> {
-  await findOwned(userId, id);
+  const existing = await findOwned(userId, id);
   await assertGroupOwned(userId, input.groupId);
+  if (input.linkedAccountId === id) {
+    throw new AppError("VALIDATION_ERROR", "Some fields are invalid", [
+      { field: "linkedAccountId", message: "An account can't pay itself" },
+    ]);
+  }
+  await assertLinkedBank(userId, input.linkedAccountId, existing.currency);
   const row = await prisma.account.update({ where: { id }, data: input });
   const latest = await latestBalances(userId);
   return toAccount(row, latest.get(id));

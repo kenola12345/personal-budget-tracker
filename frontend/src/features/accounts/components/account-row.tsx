@@ -10,7 +10,12 @@ import { formatMoney, parseAmount } from "@/lib/money";
 
 import { useDeleteAccount, useRecordBalance, useUpdateAccount } from "../api/account-queries";
 
-type Props = { account: Account; mainCurrency: CurrencyCode };
+type Props = {
+  account: Account;
+  mainCurrency: CurrencyCode;
+  /** Accounts a card could be paid from (same currency, not a card). */
+  bankOptions: Account[];
+};
 
 const KIND_LABEL = {
   BANK: "Bank",
@@ -25,7 +30,7 @@ const KIND_LABEL = {
 // reading a ref during render. It is the documented usage.
 /* eslint-disable react-hooks/refs */
 /** One sortable account. The drag handle is a real button, so it works with the keyboard too. */
-export function AccountRow({ account, mainCurrency }: Props) {
+export function AccountRow({ account, mainCurrency, bankOptions }: Props) {
   const sortable = useSortable({ id: account.id });
   const [editing, setIsEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +115,29 @@ export function AccountRow({ account, mainCurrency }: Props) {
           </p>
         </div>
       </div>
+
+      {isCard && (
+        <div className="mt-2 flex items-center gap-2 pl-8 text-sm">
+          <label htmlFor={`bank-${account.id}`} className="text-muted">
+            Paid from
+          </label>
+          <select
+            id={`bank-${account.id}`}
+            value={account.linkedAccountId ?? ""}
+            onChange={(e) => {
+              update.mutate({ id: account.id, input: { linkedAccountId: e.target.value || null } });
+            }}
+            className="rounded-lg border border-line bg-surface px-2 py-1.5 text-sm"
+          >
+            <option value="">Not set</option>
+            {bankOptions.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {editing ? (
         <form onSubmit={handleSubmit} className="mt-3 flex flex-wrap items-end gap-2" noValidate>
