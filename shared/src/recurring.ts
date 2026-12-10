@@ -1,10 +1,12 @@
 import { z } from "zod";
 
-import { type Direction,DIRECTIONS } from "./category.js";
+import { type Direction, DIRECTIONS } from "./category.js";
 import type { CurrencyCode } from "./currency.js";
 
 export const FREQUENCIES = ["MONTHLY", "YEARLY", "WEEKLY"] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
+
+const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Use the format YYYY-MM");
 
 const fields = {
   name: z.string().trim().min(1, "Name is required").max(50),
@@ -24,6 +26,10 @@ const fields = {
   accountId: z.string().min(1, "Choose an account"),
   categoryId: z.string().min(1).nullish(),
   active: z.boolean().optional(),
+  /** First month it applies to. Omitted = from before you started tracking. */
+  startMonth: month.nullish(),
+  /** Last month it applies to. Omitted = still going. */
+  endMonth: month.nullish(),
 };
 
 type Shape = {
@@ -35,7 +41,9 @@ type Shape = {
 
 /** Each frequency needs its own day fields; checked on create (and on update when sent together). */
 function checkSchedule(v: Shape, ctx: z.RefinementCtx): void {
-  const missing = (field: string, message: string) => { ctx.addIssue({ code: "custom", path: [field], message }); };
+  const missing = (field: string, message: string) => {
+    ctx.addIssue({ code: "custom", path: [field], message });
+  };
   if (v.frequency === "WEEKLY" && (v.dayOfWeek === null || v.dayOfWeek === undefined)) {
     missing("dayOfWeek", "Choose a weekday");
   }
@@ -50,7 +58,24 @@ function checkSchedule(v: Shape, ctx: z.RefinementCtx): void {
   }
 }
 
-export const createRecurringSchema = z.object(fields).superRefine(checkSchedule);
+/** A period that ends before it starts makes no sense. */
+function checkPeriod(
+  v: { startMonth?: string | null | undefined; endMonth?: string | null | undefined },
+  ctx: z.RefinementCtx,
+): void {
+  if (v.startMonth && v.endMonth && v.endMonth < v.startMonth) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["endMonth"],
+      message: "The end can't be before the start",
+    });
+  }
+}
+
+export const createRecurringSchema = z
+  .object(fields)
+  .superRefine(checkSchedule)
+  .superRefine(checkPeriod);
 
 export const updateRecurringSchema = z
   .object(fields)
@@ -59,7 +84,25 @@ export const updateRecurringSchema = z
     if (Object.keys(v).length === 0)
       ctx.addIssue({ code: "custom", message: "Send at least one field to update" });
     if (v.frequency !== undefined) checkSchedule(v, ctx);
+    checkPeriod(v, ctx);
   });
+
+/**
+ * "My job changed": the current item ends the month before `fromMonth`, and a copy starts on
+ * `fromMonth` with whatever you change (pay day, amount, name).
+ */
+export const changeRecurringSchema = z.object({
+  fromMonth: month,
+  amount: fields.amount.optional(),
+  dayOfMonth: fields.dayOfMonth,
+  name: fields.name.optional(),
+});
+export type ChangeRecurringInput = z.infer<typeof changeRecurringSchema>;
+
+export const recurringMonthParamsSchema = z.object({ id: z.string().min(1), month });
+/** What actually came in/went out in one month, when it differed from the usual amount. */
+export const setOverrideSchema = z.object({ amount: fields.amount });
+export type SetOverrideInput = z.infer<typeof setOverrideSchema>;
 
 export type CreateRecurringInput = z.infer<typeof createRecurringSchema>;
 export type UpdateRecurringInput = z.infer<typeof updateRecurringSchema>;
@@ -78,6 +121,12 @@ export type RecurringItem = {
   accountId: string;
   categoryId: string | null;
   active: boolean;
-  /** Next date it falls due, from today on (YYYY-MM-DD). */
-  nextDue: string;
+  startMonth: string | null;
+  endMonth: string | null;
+  /** Months where the real amount differed from `amount`. */
+  overrides: { month: string; amount: number }[];
+  /** Next date it falls due, from today on (YYYY-MM-DD). null = it has ended. */
+  nextDue: string | null;
+  /** What that next payment will be (the usual amount, or an adjusted one for that month). */
+  nextAmount: number | null;
 };

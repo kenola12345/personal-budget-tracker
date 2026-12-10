@@ -5,10 +5,12 @@ import { GuestOnly, RequireAuth } from "./route-guards";
 import { BalancesPage } from "./routes/balances-page";
 import { BillsPage } from "./routes/bills-page";
 import { CategoriesPage } from "./routes/categories-page";
-import { HomePage } from "./routes/home-page";
+import { DashboardPage } from "./routes/dashboard-page";
+import { HistoryPage } from "./routes/history-page";
 import { ImportPage } from "./routes/import-page";
 import { LoginPage } from "./routes/login-page";
 import { NotFoundPage } from "./routes/not-found-page";
+import { PastStatementsPage } from "./routes/past-statements-page";
 import { RecurringPage } from "./routes/recurring-page";
 import { TransactionsPage } from "./routes/transactions-page";
 
@@ -21,9 +23,11 @@ export const routes: RouteObject[] = [
       {
         element: <RequireAuth />,
         children: [
-          { path: "/", element: <HomePage /> },
+          { path: "/", element: <DashboardPage /> },
           { path: "/balances", element: <BalancesPage /> },
           { path: "/transactions", element: <TransactionsPage /> },
+          { path: "/history", element: <HistoryPage /> },
+          { path: "/statements/past", element: <PastStatementsPage /> },
           { path: "/bills", element: <BillsPage /> },
           { path: "/recurring", element: <RecurringPage /> },
           { path: "/import", element: <ImportPage /> },

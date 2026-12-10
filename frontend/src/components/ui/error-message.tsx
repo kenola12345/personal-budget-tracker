@@ -1,10 +1,10 @@
-type ErrorMessageProps = { message: string };
+import Alert from "@mui/material/Alert";
 
-/** Inline error. role="alert" makes screen readers announce it immediately. */
-export function ErrorMessage({ message }: ErrorMessageProps) {
+/** Inline error. Alert has role="alert", so screen readers announce it immediately. */
+export function ErrorMessage({ message }: { message: string }) {
   return (
-    <p role="alert" className="text-sm text-danger">
+    <Alert severity="error" variant="outlined" sx={{ py: 0, borderRadius: 3 }}>
       {message}
-    </p>
+    </Alert>
   );
 }

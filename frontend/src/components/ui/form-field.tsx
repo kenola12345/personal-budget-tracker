@@ -1,33 +1,47 @@
+import TextField from "@mui/material/TextField";
 import type { InputHTMLAttributes } from "react";
 
-import { ErrorMessage } from "./error-message";
+import { DateField } from "@/components/ui/date-field";
 
-type FormFieldProps = InputHTMLAttributes<HTMLInputElement> & {
+type FormFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
   id: string;
   label: string;
   /** Validation message shown under the input. */
   error?: string | undefined;
 };
 
-/** Label + input + error, wired together for accessibility (htmlFor, aria-invalid, aria-describedby). */
+/** Label + input + error (MUI TextField); it wires htmlFor, aria-invalid and aria-describedby itself. */
 export function FormField({ id, label, error, ...inputProps }: FormFieldProps) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      <input
+  // Dates and months open MUI's calendar in a modal instead of the browser's picker.
+  if (inputProps.type === "date" || inputProps.type === "month") {
+    return (
+      <DateField
         id={id}
-        aria-invalid={error !== undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        className="rounded-lg border border-line bg-surface px-3 py-2 text-sm"
-        {...inputProps}
+        label={label}
+        mode={inputProps.type === "month" ? "month" : "date"}
+        {...(inputProps.name && { name: inputProps.name })}
+        {...(typeof inputProps.defaultValue === "string" && {
+          defaultValue: inputProps.defaultValue,
+        })}
+        error={error}
       />
-      {error && (
-        <div id={`${id}-error`}>
-          <ErrorMessage message={error} />
-        </div>
-      )}
-    </div>
+    );
+  }
+  return (
+    <TextField
+      id={id}
+      label={label}
+      error={error !== undefined}
+      helperText={error}
+      size="small"
+      fullWidth
+      slotProps={{
+        htmlInput: inputProps,
+        inputLabel: {
+          shrink: inputProps.type === "date" || inputProps.type === "month" ? true : undefined,
+        },
+        formHelperText: { role: "alert" },
+      }}
+    />
   );
 }

@@ -25,6 +25,7 @@ const category = (over: object) => ({
 });
 
 const api = {
+  "GET /api/statements": { status: 200, body: { data: { statements: [], manual: [] } } },
   "GET /api/auth/me": { status: 200, body: { data: user } },
   "GET /api/balances/summary": {
     status: 200,

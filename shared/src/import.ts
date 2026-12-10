@@ -29,6 +29,16 @@ export const importRowEditSchema = z.object({
 
 export const importSaveBodySchema = importPreviewBodySchema.extend({
   rows: z.array(importRowEditSchema).max(1000),
+  /** The day the money leaves the bank. Omitted = the date printed on the statement. */
+  paymentDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use the format YYYY-MM-DD")
+    .optional(),
+  /**
+   * An old statement: the bill is recorded as already paid, so it shows in your history without
+   * touching today's balances (what you typed on the Balances page is the truth).
+   */
+  alreadyPaid: z.boolean().optional(),
 });
 
 export const createCategoryRuleSchema = z.object({

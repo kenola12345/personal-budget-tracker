@@ -11,6 +11,7 @@ import {
   createGroup,
   deleteAccount,
   deleteGroup,
+  fetchBalanceHistory,
   fetchCurrencies,
   fetchSummary,
   recordBalance,
@@ -22,6 +23,7 @@ export const accountKeys = {
   all: ["accounts"] as const,
   summary: () => [...accountKeys.all, "summary"] as const,
   currencies: () => [...accountKeys.all, "currencies"] as const,
+  history: (id: string) => [...accountKeys.all, "history", id] as const,
 };
 
 export const useSummary = () =>
@@ -74,3 +76,6 @@ export function useSaveOrder() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: accountKeys.summary() }),
   });
 }
+
+export const useBalanceHistory = (id: string, enabled: boolean) =>
+  useQuery({ queryKey: accountKeys.history(id), queryFn: () => fetchBalanceHistory(id), enabled });

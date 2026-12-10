@@ -2,6 +2,7 @@ import type { Category, ImportPreview, ImportResult } from "@template/shared";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { DateField } from "@/components/ui/date-field";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { ApiError } from "@/lib/api-client";
 import { formatMoney } from "@/lib/money";
@@ -47,6 +48,10 @@ export function ImportView({ accounts, categories, onImported }: Props) {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [edits, setEdits] = useState<Record<number, RowState>>({});
   const [error, setError] = useState<string | null>(null);
+  // When the bank really takes the money; starts as the date printed on the statement.
+  const [paymentDate, setPaymentDate] = useState("");
+  // Old statements are recorded as already paid; the box only matters when the date is in the past.
+  const [alreadyPaid, setAlreadyPaid] = useState(true);
   const [result, setResult] = useState<ImportResult | null>(null);
   const previewMutation = usePreviewImport();
   const saveMutation = useSaveImport();
@@ -64,7 +69,8 @@ export function ImportView({ accounts, categories, onImported }: Props) {
     return (
       <div className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
         <p className="font-semibold text-income">
-          Imported {result.created} transactions and updated the bill.
+          Imported {result.created} transactions. They now sit in a statement bubble on the
+          Transactions page.
         </p>
         <div>
           <Button
@@ -88,6 +94,7 @@ export function ImportView({ accounts, categories, onImported }: Props) {
       {
         onSuccess: (data) => {
           setPreview(data);
+          setPaymentDate(data.paymentDate);
           setEdits(initialEdits(data));
         },
         onError: (err) => {
@@ -97,6 +104,8 @@ export function ImportView({ accounts, categories, onImported }: Props) {
     );
   }
 
+  const isPast = paymentDate !== "" && paymentDate < new Date().toLocaleDateString("sv-SE");
+
   function handleSave() {
     if (!preview) return;
     setError(null);
@@ -104,6 +113,8 @@ export function ImportView({ accounts, categories, onImported }: Props) {
       {
         accountId,
         text,
+        ...(/^\d{4}-\d{2}-\d{2}$/.test(paymentDate) && { paymentDate }),
+        ...(isPast && alreadyPaid && { alreadyPaid: true }),
         rows: preview.rows.map((r) => {
           const e = edits[r.index];
           return {
@@ -207,10 +218,36 @@ export function ImportView({ accounts, categories, onImported }: Props) {
         aria-label="Total check"
         className={`rounded-card border p-3 text-sm ${mismatch ? "border-overdue" : "border-line"} bg-surface`}
       >
-        <p>
-          Payment date <strong>{preview.paymentDate}</strong>
-          {preview.cardName ? ` · ${preview.cardName}` : ""}
-        </p>
+        <p>{preview.cardName ?? "Statement"}</p>
+        <div className="my-1 flex flex-wrap items-center gap-2">
+          <label htmlFor="import-payment-date" className="font-medium">
+            Debit date
+          </label>
+          <div className="w-48">
+            <DateField
+              id="import-payment-date"
+              label="Debit date"
+              value={paymentDate}
+              onChange={setPaymentDate}
+            />
+          </div>
+          <span className="text-xs text-muted">
+            Statement says {preview.paymentDate}. Change it if the bank takes the money on another
+            day.
+          </span>
+        </div>
+        {isPast && (
+          <label className="my-1 flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={alreadyPaid}
+              onChange={(e) => {
+                setAlreadyPaid(e.target.checked);
+              }}
+            />
+            Old statement, already paid: add it to my history and leave my balances as they are
+          </label>
+        )}
         <p className="tabular-nums">
           Statement total{" "}
           <strong>

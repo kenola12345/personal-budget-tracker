@@ -9,11 +9,11 @@ import {
 } from "@dnd-kit/core";
 import {
   arrayMove,
+  rectSortingStrategy,
   SortableContext,
   sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import type { Account, CurrencyCode } from "@template/shared";
+import type { Account, AccountKind, CurrencyCode } from "@template/shared";
 import { type SubmitEvent, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -26,10 +26,22 @@ import { useCreateGroup, useDeleteGroup, useSaveOrder, useSummary } from "../api
 import { AccountForm } from "./account-form";
 import { AccountRow } from "./account-row";
 
-type Props = { mainCurrency: CurrencyCode };
+/** 10rem for small balances up to 14rem for the biggest in the same currency. */
+function bubbleSize(account: Account, peers: Account[]): number {
+  const same = peers.filter((p) => p.currency === account.currency);
+  const max = Math.max(1, ...same.map((p) => Math.abs(p.balance ?? 0)));
+  return 10 + 4 * Math.sqrt(Math.abs(account.balance ?? 0) / max);
+}
+
+type Props = {
+  mainCurrency: CurrencyCode;
+  /** Only show this kind of account (opened from a Net worth category). */
+  kind?: AccountKind | undefined;
+  onClearKind?: () => void;
+};
 
 /** "How much do I have right now?": totals per currency, then accounts by group. */
-export function BalancesView({ mainCurrency }: Props) {
+export function BalancesView({ mainCurrency, kind, onClearKind }: Props) {
   const { data, isPending, isError } = useSummary();
   const saveOrder = useSaveOrder();
   const createGroup = useCreateGroup();
@@ -46,7 +58,9 @@ export function BalancesView({ mainCurrency }: Props) {
   if (isPending) return <Spinner />;
   if (isError) return <ErrorMessage message="Could not load your balances" />;
 
-  const visible = data.accounts.filter((a) => showArchived || !a.archived);
+  const visible = data.accounts.filter(
+    (a) => (showArchived || !a.archived) && (!kind || a.kind === kind),
+  );
   const sections: { id: string | null; name: string; accounts: Account[] }[] = [
     ...data.groups.map((g) => ({
       id: g.id,
@@ -87,27 +101,46 @@ export function BalancesView({ mainCurrency }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Totals" className="flex flex-col gap-1">
-        {data.totals.map((t) => (
-          <p
+      {kind && (
+        <div className="bubble flex items-center gap-3 self-center rounded-full! px-5 py-2 text-sm">
+          <span>Showing only {kind.toLowerCase().replace("_", " ")} accounts</span>
+          <Button variant="secondary" onClick={onClearKind}>
+            Show all
+          </Button>
+        </div>
+      )}
+      <section aria-label="Totals" className="flex flex-col items-center gap-3 py-2">
+        {data.totals.slice(0, 1).map((t) => (
+          <div
             key={t.currency}
-            className={`font-bold text-savings tabular-nums ${t.currency === mainCurrency ? "text-3xl" : "text-xl"}`}
+            className="orb flex size-56 flex-col items-center justify-center gap-1 text-center"
           >
-            {formatMoney(t.amount, t.currency)}
-            {t.currency !== mainCurrency && (
-              <span className="ml-2 rounded bg-surface px-1 text-xs font-medium text-muted">
-                {t.currency}
-              </span>
-            )}
-          </p>
+            <p className="text-3xl font-bold text-savings tabular-nums">
+              {formatMoney(t.amount, t.currency)}
+            </p>
+            <p className="text-xs text-muted">net worth</p>
+          </div>
         ))}
+        {data.totals.slice(1).length > 0 && (
+          <ul className="flex flex-wrap justify-center gap-2">
+            {data.totals.slice(1).map((t) => (
+              <li
+                key={t.currency}
+                className="bubble rounded-full! px-4 py-1.5 text-sm font-semibold text-savings tabular-nums"
+              >
+                {formatMoney(t.amount, t.currency)}
+                <span className="ml-2 text-xs font-medium text-muted">{t.currency}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <p className="text-xs text-muted">
           Totals are per currency. Nothing is converted between currencies.
         </p>
       </section>
 
       {data.accounts.length === 0 && !adding && (
-        <p className="rounded-card border border-dashed border-line p-6 text-center text-sm text-muted">
+        <p className="bubble p-6 text-center text-sm text-muted">
           No accounts yet. Add a bank account, PayPay, cash or a card to get started.
         </p>
       )}
@@ -117,7 +150,7 @@ export function BalancesView({ mainCurrency }: Props) {
           <section key={section.id ?? "none"} className="flex flex-col gap-2">
             {section.name && (
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-muted">{section.name}</h3>
+                <h3 className="px-1 text-sm font-semibold text-muted">{section.name}</h3>
                 {section.id && (
                   <Button
                     variant="danger"
@@ -132,14 +165,15 @@ export function BalancesView({ mainCurrency }: Props) {
             )}
             <SortableContext
               items={section.accounts.map((a) => a.id)}
-              strategy={verticalListSortingStrategy}
+              strategy={rectSortingStrategy}
             >
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-wrap items-center justify-center gap-6 py-2">
                 {section.accounts.map((a) => (
                   <AccountRow
                     key={a.id}
                     account={a}
                     mainCurrency={mainCurrency}
+                    size={bubbleSize(a, section.accounts)}
                     bankOptions={data.accounts.filter(
                       (b) => b.kind !== "CREDIT_CARD" && !b.archived && b.currency === a.currency,
                     )}
@@ -160,7 +194,7 @@ export function BalancesView({ mainCurrency }: Props) {
           }}
         />
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="bubble flex flex-wrap items-center justify-center gap-4 self-center rounded-full! px-6 py-3">
           <Button
             onClick={() => {
               setAdding(true);
@@ -181,7 +215,10 @@ export function BalancesView({ mainCurrency }: Props) {
         </div>
       )}
 
-      <form onSubmit={handleGroupSubmit} className="flex items-center gap-2">
+      <form
+        onSubmit={handleGroupSubmit}
+        className="bubble flex items-center gap-2 self-center rounded-full! px-4 py-2"
+      >
         <label htmlFor="group-name" className="sr-only">
           New group name
         </label>
@@ -190,7 +227,7 @@ export function BalancesView({ mainCurrency }: Props) {
           name="name"
           placeholder="New group (e.g. Daily use)"
           maxLength={30}
-          className="rounded-lg border border-line bg-surface px-3 py-2 text-sm"
+          className="rounded-full border border-line bg-white/80 px-4 py-2 text-sm"
         />
         <Button type="submit" variant="secondary" disabled={createGroup.isPending}>
           Add group

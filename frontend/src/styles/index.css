@@ -24,12 +24,125 @@
   --color-savings: #8b5cf6; /* balances, money left, net worth */
   --color-overdue: #b91c1c; /* overdue only */
 
+  --animate-wiggle: wiggle 0.25s ease-in-out infinite;
+  --animate-float: float 7s ease-in-out infinite;
+
   --radius-card: 0.75rem;
+  --radius-bubble: 2.5rem;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: rotate(-0.6deg);
+  }
+  50% {
+    transform: rotate(0.6deg);
+  }
+}
+
+/* Soft pearl backdrop behind the floating bubbles. */
+/*
+ * PC scaling: from 1024px up, 1rem = 16 / 1440 * 100vw, so every rem-based size (width, height,
+ * padding, font-size) is "px at a 1440px-wide design" / 1440 * 100vw. Below 1024px it stays 16px.
+ */
+:root {
+  --design-width: 1440;
+}
+@media (min-width: 1024px) {
+  html {
+    font-size: calc(16 / var(--design-width) * 100vw);
+  }
 }
 
 body {
   @apply bg-page font-sans text-ink antialiased;
+  background-image:
+    radial-gradient(60rem 40rem at 10% -10%, rgb(199 210 254 / 0.55), transparent 60%),
+    radial-gradient(50rem 36rem at 100% 0%, rgb(221 214 254 / 0.45), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 110%, rgb(186 230 253 / 0.45), transparent 60%);
+  background-attachment: fixed;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* A frosted, softly lit bubble. Content sits on top; the highlight is the inset shadow. */
+.bubble {
+  background:
+    radial-gradient(ellipse 38% 22% at 24% 14%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 70%),
+    linear-gradient(145deg, rgb(255 255 255 / 0.9), rgb(241 245 249 / 0.65));
+  border: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: var(--radius-bubble);
+  /* A soap-film rim: pink, blue and mint light bleeding in from different sides. */
+  box-shadow:
+    0 18px 38px -16px rgb(79 70 229 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 10px 8px 22px rgb(196 181 253 / 0.35),
+    inset -10px -8px 22px rgb(125 211 252 / 0.3),
+    inset 0 -14px 26px rgb(167 243 208 / 0.22);
+  backdrop-filter: blur(10px);
+}
+
+/* A true round bubble (statements): same film, perfectly circular. */
+.bubble-round {
+  border-radius: 9999px;
+  aspect-ratio: 1;
+}
+
+/* Widget tints follow the colour meanings above: amber owed, violet savings, blue fixed, coral spending, green income. */
+.bubble[data-tint="owed"] {
+  background:
+    radial-gradient(ellipse 38% 22% at 24% 14%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 70%),
+    linear-gradient(145deg, rgb(254 243 199 / 0.95), rgb(255 255 255 / 0.75));
+}
+.bubble[data-tint="savings"] {
+  background:
+    radial-gradient(ellipse 38% 22% at 24% 14%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 70%),
+    linear-gradient(145deg, rgb(237 233 254 / 0.95), rgb(255 255 255 / 0.75));
+}
+.bubble[data-tint="fixed"] {
+  background:
+    radial-gradient(ellipse 38% 22% at 24% 14%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 70%),
+    linear-gradient(145deg, rgb(219 234 254 / 0.95), rgb(255 255 255 / 0.75));
+}
+.bubble[data-tint="expense"] {
+  background:
+    radial-gradient(ellipse 38% 22% at 24% 14%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 70%),
+    linear-gradient(145deg, rgb(254 226 226 / 0.95), rgb(255 255 255 / 0.75));
+}
+.bubble[data-tint="income"] {
+  background:
+    radial-gradient(ellipse 38% 22% at 24% 14%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 70%),
+    linear-gradient(145deg, rgb(220 252 231 / 0.95), rgb(255 255 255 / 0.75));
+}
+.bubble[data-tint="brand"] {
+  background:
+    radial-gradient(ellipse 38% 22% at 24% 14%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 70%),
+    linear-gradient(145deg, rgb(224 231 255 / 0.95), rgb(255 255 255 / 0.75));
+}
+
+/* The big glassy sphere with the headline number. */
+.orb {
+  background:
+    radial-gradient(circle at 30% 25%, #ffffff 0%, rgb(255 255 255 / 0) 45%),
+    radial-gradient(circle at 70% 75%, rgb(165 180 252 / 0.65), transparent 55%),
+    radial-gradient(circle at 25% 80%, rgb(125 211 252 / 0.5), transparent 55%),
+    linear-gradient(145deg, #f8fafc, #e0e7ff);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-radius: 9999px;
+  box-shadow:
+    0 24px 50px -18px rgb(79 70 229 / 0.45),
+    inset 0 2px 0 #fff,
+    inset 0 -14px 30px rgb(129 140 248 / 0.25);
 }
 
 /* Visible keyboard focus everywhere (accessibility). */
@@ -45,5 +158,44 @@ body {
   ::after {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
+  }
+}
+
+/* Page transitions (View Transitions API): the old page fades, the new one grows in like an opened bubble. */
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(12px);
+  }
+}
+::view-transition-old(root) {
+  animation: page-out 180ms ease-in both;
+}
+::view-transition-new(root) {
+  animation: page-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+/* Menu bubbles pop in one after another. */
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bubble-pop {
+    animation: pop 0.45s cubic-bezier(0.2, 1.2, 0.3, 1) both;
   }
 }

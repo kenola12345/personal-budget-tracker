@@ -125,7 +125,7 @@ describe("bills page", () => {
       await screen.findByRole("button", { name: "Mark as paid (from 横浜銀行)" }),
     );
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining("¥138,377 from 横浜銀行"));
-    const posts = fetchMock.mock.calls.filter(([url]) => (url).endsWith("/bills/b1/pay"));
+    const posts = fetchMock.mock.calls.filter(([url]) => url.endsWith("/bills/b1/pay"));
     expect(posts).toHaveLength(1);
   });
 

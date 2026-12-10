@@ -1,7 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CreateRecurringInput, UpdateRecurringInput } from "@template/shared";
+import type {
+  ChangeRecurringInput,
+  CreateRecurringInput,
+  UpdateRecurringInput,
+} from "@template/shared";
 
-import { createRecurring, deleteRecurring, fetchRecurring, updateRecurring } from "./recurring.api";
+import {
+  changeRecurring,
+  clearOverride,
+  createRecurring,
+  deleteRecurring,
+  fetchRecurring,
+  setOverride,
+  updateRecurring,
+} from "./recurring.api";
 
 export const recurringKeys = { all: ["recurring"] as const };
 
@@ -12,7 +24,12 @@ function useInvalidating<V>(fn: (v: V) => Promise<unknown>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: recurringKeys.all }),
+    // The history shows scheduled income and fixed costs, so it changes too.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: recurringKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ["reports"] }),
+      ]),
   });
 }
 
@@ -25,3 +42,16 @@ export const useUpdateRecurring = () =>
   );
 
 export const useDeleteRecurring = () => useInvalidating((id: string) => deleteRecurring(id));
+
+export const useChangeRecurring = () =>
+  useInvalidating((v: { id: string; input: ChangeRecurringInput }) =>
+    changeRecurring(v.id, v.input),
+  );
+
+export const useSetOverride = () =>
+  useInvalidating((v: { id: string; month: string; amount: number }) =>
+    setOverride(v.id, v.month, v.amount),
+  );
+
+export const useClearOverride = () =>
+  useInvalidating((v: { id: string; month: string }) => clearOverride(v.id, v.month));

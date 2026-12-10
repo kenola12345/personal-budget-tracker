@@ -80,6 +80,8 @@ export function RecurringForm({
       dayOfWeek: frequency === "WEEKLY" ? num("dayOfWeek") : null,
       accountId,
       categoryId: text("categoryId") || null,
+      startMonth: text("startMonth") || null,
+      endMonth: text("endMonth") || null,
     });
     if (!parsed.success) {
       setErrors(Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])));
@@ -226,6 +228,26 @@ export function RecurringForm({
         </select>
       </div>
       {formError && <ErrorMessage message={formError} />}
+      <div className="grid grid-cols-2 gap-3">
+        <FormField
+          id="rec-start"
+          name="startMonth"
+          type="month"
+          label="Starts (optional)"
+          error={errors.startMonth}
+        />
+        <FormField
+          id="rec-end"
+          name="endMonth"
+          type="month"
+          label="Ends (optional)"
+          error={errors.endMonth}
+        />
+      </div>
+      <p className="text-xs text-muted">
+        Leave the start empty for something that was already running before you began tracking, and
+        the end empty if it is still going.
+      </p>
       <div className="flex gap-2">
         <Button type="submit" disabled={create.isPending}>
           Add

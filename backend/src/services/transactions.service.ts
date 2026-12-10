@@ -12,16 +12,16 @@ import { prisma } from "../lib/prisma.js";
 
 // Every query is scoped by userId; someone else's record answers NOT_FOUND.
 
-const include = {
+export const transactionInclude = {
   splits: true,
   account: { select: { currency: true } },
 } satisfies Prisma.TransactionInclude;
-type Row = Prisma.TransactionGetPayload<{ include: typeof include }>;
+export type TransactionRow = Prisma.TransactionGetPayload<{ include: typeof transactionInclude }>;
 
 const toDate = (value: string): Date => new Date(`${value}T00:00:00.000Z`);
 const fromDate = (value: Date): string => value.toISOString().slice(0, 10);
 
-export function toTransaction(row: Row): Transaction {
+export function toTransaction(row: TransactionRow): Transaction {
   return {
     id: row.id,
     accountId: row.accountId,
@@ -48,8 +48,11 @@ function invalid(field: string, message: string): AppError {
   return new AppError("VALIDATION_ERROR", "Some fields are invalid", [{ field, message }]);
 }
 
-async function findOwned(userId: string, id: string): Promise<Row> {
-  const row = await prisma.transaction.findFirst({ where: { id, userId }, include });
+async function findOwned(userId: string, id: string): Promise<TransactionRow> {
+  const row = await prisma.transaction.findFirst({
+    where: { id, userId },
+    include: transactionInclude,
+  });
   if (!row) throw new AppError("NOT_FOUND", "Transaction not found");
   return row;
 }
@@ -84,7 +87,7 @@ export async function listTransactions(
   }
   const rows = await prisma.transaction.findMany({
     where,
-    include,
+    include: transactionInclude,
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
     take: q.limit,
   });
@@ -125,7 +128,7 @@ export async function createTransaction(
       note: input.note ?? null,
       splits: { create: splits },
     },
-    include,
+    include: transactionInclude,
   });
   return toTransaction(row);
 }
@@ -202,7 +205,7 @@ export async function updateTransaction(
         ...(input.note !== undefined && { note: input.note }),
         ...(input.splits !== undefined && { splits: { create: input.splits } }),
       },
-      include,
+      include: transactionInclude,
     });
   });
   return toTransaction(row);

@@ -37,3 +37,6 @@ export const createGroup = (input: GroupInput): Promise<AccountGroup> =>
 
 export const deleteGroup = (id: string): Promise<void> =>
   apiFetch<undefined>(`/account-groups/${id}`, { method: "DELETE" });
+
+export const fetchBalanceHistory = (id: string): Promise<BalanceSnapshot[]> =>
+  apiFetch<BalanceSnapshot[]>(`/accounts/${id}/balance-history`);

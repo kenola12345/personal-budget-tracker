@@ -1,9 +1,11 @@
+import { Prisma } from "@prisma/client";
 import type {
   Bill,
   BillBreakdownItem,
   BillStatus,
   CurrencyCode,
   PayBillInput,
+  UpdateBillInput,
 } from "@template/shared";
 
 import { AppError } from "../errors/AppError.js";
@@ -120,4 +122,30 @@ export async function payBill(userId: string, id: string, input: PayBillInput): 
   const paid = (await listBills(userId)).find((b) => b.id === id);
   if (!paid) throw new AppError("NOT_FOUND", "Bill not found");
   return paid;
+}
+
+/** The user knows when the bank really takes the money; the statement date is only a default. */
+export async function updateBill(
+  userId: string,
+  id: string,
+  input: UpdateBillInput,
+): Promise<Bill> {
+  const bill = await prisma.bill.findFirst({ where: { id, userId } });
+  if (!bill) throw new AppError("NOT_FOUND", "Bill not found");
+  if (bill.status === "PAID") throw new AppError("BILL_ALREADY_PAID", "This bill is already paid");
+  try {
+    await prisma.bill.update({
+      where: { id },
+      data: { paymentDate: new Date(`${input.paymentDate}T00:00:00.000Z`) },
+    });
+  } catch (err) {
+    // One bill per card per payment date (unique index).
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      throw new AppError("BILL_DATE_TAKEN", "This card already has a bill on that date");
+    }
+    throw err;
+  }
+  const updated = (await listBills(userId)).find((b) => b.id === id);
+  if (!updated) throw new AppError("NOT_FOUND", "Bill not found");
+  return updated;
 }

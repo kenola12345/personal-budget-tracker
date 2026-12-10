@@ -1,4 +1,9 @@
-import type { CreateRecurringInput, RecurringItem, UpdateRecurringInput } from "@template/shared";
+import type {
+  ChangeRecurringInput,
+  CreateRecurringInput,
+  RecurringItem,
+  UpdateRecurringInput,
+} from "@template/shared";
 
 import { apiFetch, jsonBody } from "@/lib/api-client";
 
@@ -13,3 +18,15 @@ export const updateRecurring = (id: string, input: UpdateRecurringInput): Promis
 
 export const deleteRecurring = (id: string): Promise<void> =>
   apiFetch<undefined>(`/recurring/${id}`, { method: "DELETE" });
+
+export const changeRecurring = (id: string, input: ChangeRecurringInput): Promise<RecurringItem> =>
+  apiFetch<RecurringItem>(`/recurring/${id}/change`, { method: "POST", ...jsonBody(input) });
+
+export const setOverride = (id: string, month: string, amount: number): Promise<RecurringItem> =>
+  apiFetch<RecurringItem>(`/recurring/${id}/overrides/${month}`, {
+    method: "PUT",
+    ...jsonBody({ amount }),
+  });
+
+export const clearOverride = (id: string, month: string): Promise<RecurringItem> =>
+  apiFetch<RecurringItem>(`/recurring/${id}/overrides/${month}`, { method: "DELETE" });

@@ -1,26 +1,22 @@
-import type { ButtonHTMLAttributes } from "react";
+import MuiButton, { type ButtonProps as MuiButtonProps } from "@mui/material/Button";
 
 type Variant = "primary" | "secondary" | "danger";
 
-const VARIANT_CLASSES: Record<Variant, string> = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700",
-  secondary: "border border-line bg-surface text-ink hover:bg-brand-50",
-  danger: "text-danger hover:bg-red-50",
+const MAPPING: Record<Variant, Pick<MuiButtonProps, "variant" | "color">> = {
+  primary: { variant: "contained", color: "primary" },
+  secondary: { variant: "outlined", color: "inherit" },
+  danger: { variant: "text", color: "error" },
 };
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant };
+type ButtonProps = Omit<MuiButtonProps, "variant" | "color" | "sx"> & { variant?: Variant };
 
-/** Base button. `type` defaults to "button" so it never submits a form by accident. */
-export function Button({
-  variant = "primary",
-  className = "",
-  type = "button",
-  ...props
-}: ButtonProps) {
+/** Base button (MUI). `type` defaults to "button" so it never submits a form by accident. */
+export function Button({ variant = "primary", type = "button", ...props }: ButtonProps) {
   return (
-    <button
+    <MuiButton
       type={type}
-      className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${className}`}
+      {...MAPPING[variant]}
+      sx={variant === "secondary" ? { borderColor: "divider" } : undefined}
       {...props}
     />
   );

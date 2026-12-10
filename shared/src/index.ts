@@ -7,5 +7,8 @@ export * from "./bill.js";
 export * from "./category.js";
 export * from "./currency.js";
 export * from "./import.js";
+export * from "./layout.js";
 export * from "./recurring.js";
+export * from "./report.js";
+export * from "./statement.js";
 export * from "./transaction.js";

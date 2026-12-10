@@ -190,16 +190,14 @@ describe("recurring", () => {
     const bank = (await alice.post("/api/accounts").send({ kind: "BANK", name: "B" })).body.data
       .id as string;
     const id = (
-      await alice
-        .post("/api/recurring")
-        .send({
-          name: "Rent",
-          amount: 90000,
-          direction: "OUT",
-          frequency: "MONTHLY",
-          dayOfMonth: 1,
-          accountId: bank,
-        })
+      await alice.post("/api/recurring").send({
+        name: "Rent",
+        amount: 90000,
+        direction: "OUT",
+        frequency: "MONTHLY",
+        dayOfMonth: 1,
+        accountId: bank,
+      })
     ).body.data.id as string;
     const paused = await alice
       .patch(`/api/recurring/${id}`)

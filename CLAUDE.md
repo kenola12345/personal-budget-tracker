@@ -10,7 +10,7 @@ When the user is **practicing by hand-writing code**, don't write the solution f
 
 - npm workspaces monorepo: `frontend/`, `backend/`, `shared/` (Zod schemas + types used by both)
 - TypeScript everywhere, `strict`, no `any`
-- Frontend: React 19, Vite, React Router, TanStack Query, Tailwind CSS v4
+- Frontend: React 19, Vite, React Router, TanStack Query, MUI (theme in `styles/theme.ts`) + Tailwind CSS v4 for layout
 - Backend: Node (ESM), Express 5, Zod, Prisma 7 (driver adapter `@prisma/adapter-pg`), PostgreSQL 17 (Docker), JWT in httpOnly cookie, bcrypt
 - IDs are `cuid` strings
 
@@ -51,7 +51,7 @@ npm run format
 - No barrel (`index.ts`) files; import from the file directly.
 - Query keys: one factory per feature, in that feature's `api/`. No global `queryKeys.ts`.
 - Server state lives in TanStack Query. Don't copy it into `useState` or a global store.
-- Tailwind with tokens defined in `styles/index.css` (`@theme`). No hard-coded colors in JSX.
+- MUI components for controls (shared wrappers in `components/ui/`); Tailwind for layout. Colors live in `styles/index.css` (`@theme`) and `styles/theme.ts`; no hard-coded colors in JSX. Tailwind utilities lose to MUI styles, so style MUI components with `sx`.
 - Files are kebab-case; components are PascalCase exports.
 - Every list/data component handles loading, error and empty states.
 - Forms reuse the shared Zod schema for client validation, and map server `details` onto fields.

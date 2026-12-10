@@ -111,7 +111,9 @@ export async function saveImport(userId: string, input: ImportSaveBody): Promise
   await loadAccount(userId, input.accountId);
   // Parse again on the server: amounts come from the pasted text, never from the client's rows.
   const statement = parseOrThrow(input.text);
-  if (!statement.paymentDate) {
+  // The user may set the real debit date; otherwise use the one printed on the statement.
+  const paymentDate = input.paymentDate ?? statement.paymentDate;
+  if (!paymentDate) {
     throw new AppError("UNSUPPORTED_FORMAT", "Couldn't find the payment date in this statement");
   }
 
@@ -157,16 +159,21 @@ export async function saveImport(userId: string, input: ImportSaveBody): Promise
         where: {
           accountId_paymentDate: {
             accountId: input.accountId,
-            paymentDate: toDate(statement.paymentDate),
+            paymentDate: toDate(paymentDate),
           },
         },
         create: {
           userId,
           accountId: input.accountId,
-          paymentDate: toDate(statement.paymentDate),
+          paymentDate: toDate(paymentDate),
           totalAmount: statement.total ?? rowsTotal,
+          // Past statements are history: paid on their date, with no effect on current balances.
+          ...(input.alreadyPaid && { status: "PAID" as const, paidAt: toDate(paymentDate) }),
         },
-        update: { totalAmount: statement.total ?? rowsTotal },
+        update: {
+          totalAmount: statement.total ?? rowsTotal,
+          ...(input.alreadyPaid && { status: "PAID" as const, paidAt: toDate(paymentDate) }),
+        },
       });
       for (const { row, edit } of chosen) {
         const direction = row.amount < 0 ? "IN" : "OUT";
