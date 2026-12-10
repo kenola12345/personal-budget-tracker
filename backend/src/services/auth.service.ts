@@ -1,5 +1,12 @@
 import { Prisma, type User as UserRow } from "@prisma/client";
-import type { LoginInput, SignupInput, User } from "@template/shared";
+import type {
+  CurrencyCode,
+  Language,
+  LoginInput,
+  SignupInput,
+  Theme,
+  User,
+} from "@template/shared";
 
 import { AppError } from "../errors/AppError.js";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "../lib/password.js";
@@ -15,6 +22,11 @@ export function toUser(row: UserRow): User {
     email: row.email,
     name: row.name,
     role: row.role,
+    // Columns are plain strings in the DB; the API schema constrains them on the way in.
+    language: row.language as Language,
+    mainCurrency: row.mainCurrency as CurrencyCode,
+    monthStartDay: row.monthStartDay,
+    theme: row.theme as Theme,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -23,7 +35,13 @@ export async function signup(input: SignupInput): Promise<User> {
   const passwordHash = await hashPassword(input.password);
   try {
     const row = await prisma.user.create({
-      data: { email: input.email, name: input.name, passwordHash },
+      data: {
+        email: input.email,
+        name: input.name,
+        passwordHash,
+        ...(input.language && { language: input.language }),
+        ...(input.mainCurrency && { mainCurrency: input.mainCurrency }),
+      },
     });
     return toUser(row);
   } catch (err) {

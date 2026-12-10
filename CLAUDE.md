@@ -2,7 +2,7 @@
 
 ## Project
 
-A full-stack TypeScript **template** (and hand-coding practice ground): React + Express + Prisma + PostgreSQL, with JWT cookie auth and a `todos` example feature. See `README.md` for setup and `docs/ARCHITECTURE.md` for the reasoning behind the layout.
+**Personal Finance Tracker**, built from a full-stack TypeScript template: React + Express + Prisma + PostgreSQL, with JWT cookie auth. The product spec is the manifesto (balances, transactions, statement import, widgets); only the login page and profile fields exist so far. See `README.md` for setup and `docs/ARCHITECTURE.md` for the reasoning behind the layout.
 
 When the user is **practicing by hand-writing code**, don't write the solution for them unless asked. Point to the equivalent example file, explain, or review what they wrote.
 

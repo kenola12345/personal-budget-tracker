@@ -1,18 +1,13 @@
-import { Link } from "react-router";
-
 import { LoginForm } from "@/features/auth/components/login-form";
 
 export function LoginPage() {
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Log in</h2>
+    <div className="m-auto flex w-full max-w-sm flex-col gap-6 rounded-card border border-line bg-surface p-6">
+      <div>
+        <h2 className="text-xl font-semibold">Log in</h2>
+        <p className="text-sm text-muted">One place to see what you have and what you owe.</p>
+      </div>
       <LoginForm />
-      <p className="text-sm text-muted">
-        No account?{" "}
-        <Link to="/signup" className="text-brand-600 underline">
-          Sign up
-        </Link>
-      </p>
     </div>
   );
 }

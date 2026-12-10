@@ -10,11 +10,26 @@ const valid = { email: "alice@example.com", password: "password123", name: "Alic
 describe("POST /api/auth/signup", () => {
   it("creates the user, sets an httpOnly cookie and never returns the password hash", async () => {
     const res = await request(app).post("/api/auth/signup").send(valid).expect(201);
-    expect(res.body.data).toMatchObject({ email: "alice@example.com", role: "USER" });
+    expect(res.body.data).toMatchObject({
+      email: "alice@example.com",
+      role: "USER",
+      language: "ja",
+      mainCurrency: "JPY",
+      monthStartDay: 1,
+      theme: "auto",
+    });
     expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|password/i);
     const cookie = res.headers["set-cookie"]?.[0] ?? "";
     expect(cookie).toMatch(/token=/);
     expect(cookie).toMatch(/HttpOnly/i);
+  });
+
+  it("stores the chosen main currency without converting anything", async () => {
+    const res = await request(app)
+      .post("/api/auth/signup")
+      .send({ ...valid, mainCurrency: "USD", language: "en" })
+      .expect(201);
+    expect(res.body.data).toMatchObject({ mainCurrency: "USD", language: "en" });
   });
 
   it("rejects a duplicate email with 409 EMAIL_TAKEN", async () => {
