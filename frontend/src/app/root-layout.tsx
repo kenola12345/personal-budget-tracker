@@ -3,6 +3,13 @@ import { NavLink, Outlet } from "react-router";
 import { Button } from "@/components/ui/button";
 import { useLogout, useMe } from "@/features/auth/api/auth-queries";
 
+const NAV = [
+  { to: "/", label: "Home" },
+  { to: "/balances", label: "Balances" },
+  { to: "/transactions", label: "Transactions" },
+  { to: "/categories", label: "Categories" },
+];
+
 /** Shared page frame (header + centered content). Every route renders inside <Outlet />. */
 export function RootLayout() {
   const { user } = useMe();
@@ -30,20 +37,17 @@ export function RootLayout() {
         )}
       </header>
       {user && (
-        <nav aria-label="Main" className="flex gap-4 text-sm">
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) => (isActive ? "font-semibold" : "text-muted")}
-          >
-            Home
-          </NavLink>
-          <NavLink
-            to="/balances"
-            className={({ isActive }) => (isActive ? "font-semibold" : "text-muted")}
-          >
-            Balances
-          </NavLink>
+        <nav aria-label="Main" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {NAV.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === "/"}
+              className={({ isActive }) => (isActive ? "font-semibold" : "text-muted")}
+            >
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
       )}
       <main className="flex flex-1 flex-col">

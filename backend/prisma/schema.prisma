@@ -30,6 +30,8 @@ model User {
   accountGroups    AccountGroup[]
   accounts         Account[]
   balanceSnapshots BalanceSnapshot[]
+  categories       Category[]
+  transactions     Transaction[]
 
   @@map("users")
 }
@@ -76,6 +78,7 @@ model Account {
   includeInForecast Boolean           @default(true)
   archived          Boolean           @default(false)
   snapshots         BalanceSnapshot[]
+  transactions      Transaction[]
 
   @@index([userId])
   @@map("accounts")
@@ -93,4 +96,81 @@ model BalanceSnapshot {
 
   @@index([userId, accountId, takenAt])
   @@map("balance_snapshots")
+}
+
+enum Direction {
+  IN
+  OUT
+}
+
+enum PaymentType {
+  ONE_TIME
+  INSTALLMENT
+  REVOLVING
+}
+
+model Category {
+  id           String             @id @default(cuid())
+  userId       String
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId     String?
+  // NoAction (checked at statement end), not Restrict: deleting a user cascades to everything at once.
+  parent       Category?          @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction)
+  children     Category[]         @relation("CategoryTree")
+  name         String
+  color        String
+  icon         String
+  direction    Direction
+  sortOrder    Int
+  transactions Transaction[]
+  splits       TransactionSplit[]
+
+  @@index([userId])
+  @@map("categories")
+}
+
+model Transaction {
+  id               String             @id @default(cuid())
+  userId           String
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId        String
+  account          Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  date             DateTime           @db.Date
+  merchant         String
+  /// Original text from a statement (Phase 3). Null for manual entries.
+  merchantRaw      String?
+  /// Smallest unit of the account's currency. Always positive; `direction` gives the sign.
+  amount           Int
+  direction        Direction
+  categoryId       String?
+  category         Category?          @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  paymentType      PaymentType        @default(ONE_TIME)
+  installmentNo    Int?
+  installmentTotal Int?
+  /// Foreign purchase as printed on the statement. Information only, never used to convert.
+  originalAmount   Int?
+  originalCurrency String?
+  fxRate           Decimal?           @db.Decimal(14, 6)
+  fxDate           DateTime?          @db.Date
+  note             String?
+  tags             String[]
+  splits           TransactionSplit[]
+  createdAt        DateTime           @default(now())
+
+  @@index([userId, date])
+  @@index([userId, accountId])
+  @@map("transactions")
+}
+
+model TransactionSplit {
+  id            String      @id @default(cuid())
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  categoryId    String
+  // Cascade only to survive user deletion; categories.service refuses to delete a category used in splits.
+  category      Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  amount        Int
+
+  @@index([transactionId])
+  @@map("transaction_splits")
 }

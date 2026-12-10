@@ -3,9 +3,11 @@ import type { RouteObject } from "react-router";
 import { RootLayout } from "./root-layout";
 import { GuestOnly, RequireAuth } from "./route-guards";
 import { BalancesPage } from "./routes/balances-page";
+import { CategoriesPage } from "./routes/categories-page";
 import { HomePage } from "./routes/home-page";
 import { LoginPage } from "./routes/login-page";
 import { NotFoundPage } from "./routes/not-found-page";
+import { TransactionsPage } from "./routes/transactions-page";
 
 /** All routes in one place. Add a page: create it in routes/, add one line here. */
 export const routes: RouteObject[] = [
@@ -18,6 +20,8 @@ export const routes: RouteObject[] = [
         children: [
           { path: "/", element: <HomePage /> },
           { path: "/balances", element: <BalancesPage /> },
+          { path: "/transactions", element: <TransactionsPage /> },
+          { path: "/categories", element: <CategoriesPage /> },
         ],
       },
       { path: "*", element: <NotFoundPage /> },

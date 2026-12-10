@@ -27,3 +27,9 @@ export function parseAmount(text: string, currency: CurrencyCode): number | null
   if (!Number.isSafeInteger(minor) || minor > 2147483647) return null;
   return sign ? -minor : minor;
 }
+
+/** 245000 (USD) -> "2450.00": the value to prefill into an amount input. */
+export function toInputAmount(amount: number, currency: CurrencyCode): string {
+  const { decimals } = CURRENCIES[currency];
+  return decimals === 0 ? String(amount) : (amount / 10 ** decimals).toFixed(decimals);
+}
