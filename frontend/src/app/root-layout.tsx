@@ -1,4 +1,4 @@
-import { Outlet } from "react-router";
+import { NavLink, Outlet } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { useLogout, useMe } from "@/features/auth/api/auth-queries";
@@ -29,6 +29,23 @@ export function RootLayout() {
           </div>
         )}
       </header>
+      {user && (
+        <nav aria-label="Main" className="flex gap-4 text-sm">
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) => (isActive ? "font-semibold" : "text-muted")}
+          >
+            Home
+          </NavLink>
+          <NavLink
+            to="/balances"
+            className={({ isActive }) => (isActive ? "font-semibold" : "text-muted")}
+          >
+            Balances
+          </NavLink>
+        </nav>
+      )}
       <main className="flex flex-1 flex-col">
         <Outlet />
       </main>

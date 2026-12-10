@@ -1,5 +1,6 @@
 import { Router } from "express";
 
+import { accountsRouter } from "./accounts.routes.js";
 import { authRouter } from "./auth.routes.js";
 import { healthRouter } from "./health.routes.js";
 
@@ -8,3 +9,4 @@ export const apiRouter = Router();
 
 apiRouter.use(healthRouter);
 apiRouter.use(authRouter);
+apiRouter.use(accountsRouter);

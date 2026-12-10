@@ -13,20 +13,84 @@ enum UserRole {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  name         String
+  id               String            @id @default(cuid())
+  email            String            @unique
+  name             String
   /// bcrypt hash. Never select or return this outside the auth service.
-  passwordHash String
-  role         UserRole @default(USER)
-  language     String   @default("ja")
+  passwordHash     String
+  role             UserRole          @default(USER)
+  language         String            @default("ja")
   /// ISO 4217. Only changes defaults and display; no stored amount is ever converted.
-  mainCurrency String   @default("JPY")
+  mainCurrency     String            @default("JPY")
   /// First day of the budget month (e.g. 25 when paid on the 25th).
-  monthStartDay Int     @default(1)
-  theme        String   @default("auto")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  monthStartDay    Int               @default(1)
+  theme            String            @default("auto")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  accountGroups    AccountGroup[]
+  accounts         Account[]
+  balanceSnapshots BalanceSnapshot[]
 
   @@map("users")
+}
+
+enum AccountKind {
+  BANK
+  EMONEY
+  CASH
+  CREDIT_CARD
+  SAVINGS
+  OTHER
+}
+
+model AccountGroup {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  sortOrder Int
+  accounts  Account[]
+
+  @@index([userId])
+  @@map("account_groups")
+}
+
+model Account {
+  id                String            @id @default(cuid())
+  userId            String
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groupId           String?
+  // Deleting a group keeps its accounts; they just become ungrouped.
+  group             AccountGroup?     @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  kind              AccountKind
+  /// The user's own kind name ("Crypto", "Points"...), shown instead of `kind`.
+  customKindLabel   String?
+  name              String
+  institution       String?
+  /// ISO 4217. Independent of the user's main currency; fixed after creation.
+  currency          String            @default("JPY")
+  color             String
+  icon              String
+  sortOrder         Int
+  includeInTotal    Boolean           @default(true)
+  includeInForecast Boolean           @default(true)
+  archived          Boolean           @default(false)
+  snapshots         BalanceSnapshot[]
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model BalanceSnapshot {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// Smallest unit of the account's currency (yen, cents). Negative = owed (credit cards).
+  amount    Int
+  takenAt   DateTime @default(now())
+
+  @@index([userId, accountId, takenAt])
+  @@map("balance_snapshots")
 }

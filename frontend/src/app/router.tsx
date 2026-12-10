@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router";
 
 import { RootLayout } from "./root-layout";
 import { GuestOnly, RequireAuth } from "./route-guards";
+import { BalancesPage } from "./routes/balances-page";
 import { HomePage } from "./routes/home-page";
 import { LoginPage } from "./routes/login-page";
 import { NotFoundPage } from "./routes/not-found-page";
@@ -12,7 +13,13 @@ export const routes: RouteObject[] = [
     element: <RootLayout />,
     children: [
       { element: <GuestOnly />, children: [{ path: "/login", element: <LoginPage /> }] },
-      { element: <RequireAuth />, children: [{ path: "/", element: <HomePage /> }] },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: "/", element: <HomePage /> },
+          { path: "/balances", element: <BalancesPage /> },
+        ],
+      },
       { path: "*", element: <NotFoundPage /> },
     ],
   },
