@@ -32,6 +32,9 @@ model User {
   balanceSnapshots BalanceSnapshot[]
   categories       Category[]
   transactions     Transaction[]
+  bills            Bill[]
+  importBatches    ImportBatch[]
+  categoryRules    CategoryRule[]
 
   @@map("users")
 }
@@ -79,6 +82,8 @@ model Account {
   archived          Boolean           @default(false)
   snapshots         BalanceSnapshot[]
   transactions      Transaction[]
+  importBatches     ImportBatch[]
+  bills             Bill[]
 
   @@index([userId])
   @@map("accounts")
@@ -124,6 +129,7 @@ model Category {
   sortOrder    Int
   transactions Transaction[]
   splits       TransactionSplit[]
+  rules        CategoryRule[]
 
   @@index([userId])
   @@map("categories")
@@ -154,6 +160,13 @@ model Transaction {
   fxDate           DateTime?          @db.Date
   note             String?
   tags             String[]
+  billId           String?
+  bill             Bill?              @relation(fields: [billId], references: [id], onDelete: SetNull)
+  importBatchId    String?
+  importBatch      ImportBatch?       @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  /// Row marker from the statement (# / B#). Information only.
+  sourceFlag       String?
+  noteFlag         String?
   splits           TransactionSplit[]
   createdAt        DateTime           @default(now())
 
@@ -173,4 +186,62 @@ model TransactionSplit {
 
   @@index([transactionId])
   @@map("transaction_splits")
+}
+
+enum BillStatus {
+  UPCOMING
+  PAID
+  OVERDUE
+}
+
+model Bill {
+  id           String        @id @default(cuid())
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId    String
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  paymentDate  DateTime      @db.Date
+  /// お支払い合計額 as printed on the statement.
+  totalAmount  Int
+  status       BillStatus    @default(UPCOMING)
+  paidAt       DateTime?
+  transactions Transaction[]
+
+  @@unique([accountId, paymentDate])
+  @@index([userId])
+  @@map("bills")
+}
+
+model ImportBatch {
+  id           String        @id @default(cuid())
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId    String
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  format       String
+  /// SHA-256 of the pasted text. The raw text is never kept (it holds card and cardholder details).
+  textHash     String
+  rowCount     Int
+  total        Int
+  createdAt    DateTime      @default(now())
+  transactions Transaction[]
+
+  @@unique([accountId, textHash])
+  @@index([userId])
+  @@map("import_batches")
+}
+
+model CategoryRule {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matchText  String
+  /// "contains" | "regex"
+  matchType  String
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  priority   Int
+
+  @@index([userId])
+  @@map("category_rules")
 }

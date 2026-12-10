@@ -7,6 +7,7 @@ import {
 } from "@template/shared";
 import { type SubmitEvent, useState } from "react";
 
+import { CategoryOptions } from "@/components/category-options";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { FormField } from "@/components/ui/form-field";
@@ -15,7 +16,6 @@ import { formString } from "@/lib/form";
 import { formatMoney, parseAmount, toInputAmount } from "@/lib/money";
 
 import { useCreateTransaction, useUpdateTransaction } from "../api/transaction-queries";
-import { CategoryOptions } from "./category-options";
 
 export type AccountOption = { id: string; name: string; currency: CurrencyCode };
 

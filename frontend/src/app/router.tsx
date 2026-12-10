@@ -5,6 +5,7 @@ import { GuestOnly, RequireAuth } from "./route-guards";
 import { BalancesPage } from "./routes/balances-page";
 import { CategoriesPage } from "./routes/categories-page";
 import { HomePage } from "./routes/home-page";
+import { ImportPage } from "./routes/import-page";
 import { LoginPage } from "./routes/login-page";
 import { NotFoundPage } from "./routes/not-found-page";
 import { TransactionsPage } from "./routes/transactions-page";
@@ -21,6 +22,7 @@ export const routes: RouteObject[] = [
           { path: "/", element: <HomePage /> },
           { path: "/balances", element: <BalancesPage /> },
           { path: "/transactions", element: <TransactionsPage /> },
+          { path: "/import", element: <ImportPage /> },
           { path: "/categories", element: <CategoriesPage /> },
         ],
       },

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { type Direction,DIRECTIONS } from "./category.js";
+import { type Direction, DIRECTIONS } from "./category.js";
 import { CURRENCY_CODES, type CurrencyCode } from "./currency.js";
 
 export const PAYMENT_TYPES = ["ONE_TIME", "INSTALLMENT", "REVOLVING"] as const;

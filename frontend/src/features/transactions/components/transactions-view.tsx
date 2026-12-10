@@ -1,6 +1,7 @@
 import type { Category, Transaction } from "@template/shared";
 import { useState } from "react";
 
+import { CategoryOptions } from "@/components/category-options";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { Spinner } from "@/components/ui/spinner";
@@ -8,7 +9,6 @@ import { formatMoney } from "@/lib/money";
 
 import { useDeleteTransaction, useTransactions } from "../api/transaction-queries";
 import type { TransactionFilters } from "../api/transactions.api";
-import { CategoryOptions } from "./category-options";
 import { type AccountOption, TransactionForm } from "./transaction-form";
 
 type Props = {
