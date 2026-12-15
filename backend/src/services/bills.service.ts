@@ -3,6 +3,7 @@ import type {
   Bill,
   BillBreakdownItem,
   BillStatus,
+  CreateBillInput,
   CurrencyCode,
   PayBillInput,
   UpdateBillInput,
@@ -26,7 +27,9 @@ export async function listBills(userId: string, status?: BillStatus): Promise<Bi
   const today = todayUtc();
   const rows = await prisma.bill.findMany({
     where: { userId },
-    include: { account: { select: { name: true, currency: true, linkedAccountId: true } } },
+    include: {
+      account: { select: { name: true, kind: true, currency: true, linkedAccountId: true } },
+    },
     orderBy: { paymentDate: "asc" },
   });
   const billIds = rows.map((b) => b.id);
@@ -59,9 +62,10 @@ export async function listBills(userId: string, status?: BillStatus): Promise<Bi
     return {
       id: b.id,
       accountId: b.accountId,
-      accountName: b.account.name,
+      accountName: b.name || b.account.name,
       currency: b.account.currency as CurrencyCode,
-      linkedAccountId: b.account.linkedAccountId,
+      // A bill on a bank or cash account is paid from that account itself.
+      linkedAccountId: b.account.kind === "CREDIT_CARD" ? b.account.linkedAccountId : b.accountId,
       paymentDate: dateOf(b.paymentDate),
       totalAmount: b.totalAmount,
       status: statusOf(b.status, daysUntil),
@@ -83,7 +87,8 @@ export async function payBill(userId: string, id: string, input: PayBillInput): 
   if (!bill) throw new AppError("NOT_FOUND", "Bill not found");
   if (bill.status === "PAID") throw new AppError("BILL_ALREADY_PAID", "This bill is already paid");
 
-  const bankId = input.fromAccountId ?? bill.account.linkedAccountId;
+  const isCard = bill.account.kind === "CREDIT_CARD";
+  const bankId = input.fromAccountId ?? (isCard ? bill.account.linkedAccountId : bill.accountId);
   if (!bankId) {
     throw new AppError("VALIDATION_ERROR", "Some fields are invalid", [
       { field: "fromAccountId", message: "Choose the account that pays this bill" },
@@ -107,7 +112,7 @@ export async function payBill(userId: string, id: string, input: PayBillInput): 
       data: { userId, accountId: bank.id, amount: bankBalance - bill.totalAmount },
     });
     // Cards hold a negative (owed) balance; paying moves it toward zero, never past it.
-    const cardBalance = (await latest(bill.accountId))?.amount;
+    const cardBalance = isCard ? (await latest(bill.accountId))?.amount : undefined;
     if (cardBalance !== undefined && cardBalance < 0) {
       await tx.balanceSnapshot.create({
         data: {
@@ -136,16 +141,82 @@ export async function updateBill(
   try {
     await prisma.bill.update({
       where: { id },
-      data: { paymentDate: new Date(`${input.paymentDate}T00:00:00.000Z`) },
+      data: {
+        ...(input.paymentDate && { paymentDate: new Date(`${input.paymentDate}T00:00:00.000Z`) }),
+        ...(input.totalAmount !== undefined && { totalAmount: input.totalAmount }),
+      },
     });
   } catch (err) {
     // One bill per card per payment date (unique index).
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      throw new AppError("BILL_DATE_TAKEN", "This card already has a bill on that date");
+      throw new AppError(
+        "BILL_DATE_TAKEN",
+        "This account already has a bill with that name on that date",
+      );
     }
     throw err;
   }
   const updated = (await listBills(userId)).find((b) => b.id === id);
   if (!updated) throw new AppError("NOT_FOUND", "Bill not found");
   return updated;
+}
+
+/** A bill typed in by hand (no statement behind it), for a credit card of the user. */
+export async function createBill(userId: string, input: CreateBillInput): Promise<Bill> {
+  const account = await prisma.account.findFirst({ where: { id: input.accountId, userId } });
+  if (!account) throw new AppError("NOT_FOUND", "Account not found");
+  if (account.archived) {
+    throw new AppError("VALIDATION_ERROR", "Some fields are invalid", [
+      { field: "accountId", message: "This account is archived" },
+    ]);
+  }
+  // A bill on a bank or cash account needs a label, since the account name says nothing about it.
+  const name = input.name?.trim() ?? "";
+  if (account.kind !== "CREDIT_CARD" && name === "") {
+    throw new AppError("VALIDATION_ERROR", "Some fields are invalid", [
+      { field: "name", message: "Say what this bill is (for example Electricity)" },
+    ]);
+  }
+  const paymentDate = new Date(`${input.paymentDate}T00:00:00.000Z`);
+  let id: string;
+  try {
+    const row = await prisma.bill.create({
+      data: {
+        userId,
+        accountId: account.id,
+        paymentDate,
+        name,
+        totalAmount: input.totalAmount,
+        // Old bills are history: paid on their date, with no effect on today's balances.
+        ...(input.alreadyPaid && { status: "PAID" as const, paidAt: paymentDate }),
+      },
+    });
+    id = row.id;
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      throw new AppError(
+        "BILL_DATE_TAKEN",
+        "This account already has a bill with that name on that date",
+      );
+    }
+    throw err;
+  }
+  const created = (await listBills(userId)).find((b) => b.id === id);
+  if (!created) throw new AppError("NOT_FOUND", "Bill not found");
+  return created;
+}
+
+/** Only a bill with no purchases behind it can be removed (an imported one is deleted by its statement). */
+export async function deleteBill(userId: string, id: string): Promise<void> {
+  const bill = await prisma.bill.findFirst({
+    where: { id, userId },
+    include: { _count: { select: { transactions: true } } },
+  });
+  if (!bill) throw new AppError("NOT_FOUND", "Bill not found");
+  if (bill._count.transactions > 0) {
+    throw new AppError("VALIDATION_ERROR", "Some fields are invalid", [
+      { field: "id", message: "This bill has imported purchases and can't be deleted" },
+    ]);
+  }
+  await prisma.bill.delete({ where: { id } });
 }

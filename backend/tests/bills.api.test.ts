@@ -228,3 +228,95 @@ describe("recurring", () => {
       .expect(404);
   });
 });
+
+describe("bills added by hand", () => {
+  it("creates, rejects clashes and non-cards, edits the amount, and deletes", async () => {
+    const agent = await signedUpAgent();
+    const bank = (
+      await agent.post("/api/accounts").send({ kind: "BANK", name: "Bank", initialBalance: 500000 })
+    ).body.data.id as string;
+    const card = (
+      await agent
+        .post("/api/accounts")
+        .send({ kind: "CREDIT_CARD", name: "VISA", initialBalance: 0, linkedAccountId: bank })
+    ).body.data.id as string;
+
+    const made = (
+      await agent
+        .post("/api/bills")
+        .send({ accountId: card, paymentDate: "2099-01-10", totalAmount: 45000 })
+        .expect(201)
+    ).body.data as { id: string; status: string; totalAmount: number };
+    expect(made.status).toBe("UPCOMING");
+    expect(made.totalAmount).toBe(45000);
+
+    await agent
+      .post("/api/bills")
+      .send({ accountId: card, paymentDate: "2099-01-10", totalAmount: 1 })
+      .expect(409);
+    // A bill on a bank account needs a label, but no credit card is required.
+    await agent
+      .post("/api/bills")
+      .send({ accountId: bank, paymentDate: "2099-02-10", totalAmount: 1 })
+      .expect(400);
+    const rent = (
+      await agent
+        .post("/api/bills")
+        .send({
+          accountId: bank,
+          name: "Electricity",
+          paymentDate: "2099-02-10",
+          totalAmount: 7000,
+        })
+        .expect(201)
+    ).body.data as { id: string; accountName: string; linkedAccountId: string };
+    expect(rent.accountName).toBe("Electricity");
+    expect(rent.linkedAccountId).toBe(bank);
+    // Two differently named bills may share a day on the same account.
+    await agent
+      .post("/api/bills")
+      .send({ accountId: bank, name: "Gas", paymentDate: "2099-02-10", totalAmount: 3000 })
+      .expect(201);
+    await agent
+      .post("/api/bills")
+      .send({ accountId: bank, name: "Gas", paymentDate: "2099-02-10", totalAmount: 3000 })
+      .expect(409);
+    // Paying it takes the money from that account.
+    await agent.post(`/api/bills/${rent.id}/pay`).send({}).expect(200);
+    const afterPay = (await agent.get("/api/accounts").expect(200)).body.data as {
+      id: string;
+      balance: number;
+    }[];
+    expect(afterPay.find((a) => a.id === bank)?.balance).toBe(500000 - 7000);
+    await agent
+      .post("/api/bills")
+      .send({ accountId: card, paymentDate: "2099-02-10", totalAmount: 0 })
+      .expect(400);
+
+    const edited = (
+      await agent.patch(`/api/bills/${made.id}`).send({ totalAmount: 52000 }).expect(200)
+    ).body.data;
+    expect(edited.totalAmount).toBe(52000);
+
+    // An old bill can be recorded as already paid, leaving balances alone.
+    const old = (
+      await agent
+        .post("/api/bills")
+        .send({ accountId: card, paymentDate: "2026-03-10", totalAmount: 30000, alreadyPaid: true })
+        .expect(201)
+    ).body.data as { id: string; status: string };
+    expect(old.status).toBe("PAID");
+    const accounts = (await agent.get("/api/accounts").expect(200)).body.data as {
+      id: string;
+      balance: number;
+    }[];
+    expect(accounts.find((a) => a.id === bank)?.balance).toBe(500000 - 7000);
+
+    const other = await signedUpAgent("other@example.com");
+    await other.delete(`/api/bills/${made.id}`).expect(404);
+    await agent.delete(`/api/bills/${made.id}`).expect(204);
+    const left = (await agent.get("/api/bills").expect(200)).body.data as { id: string }[];
+    expect(left.map((b) => b.id)).toContain(old.id);
+    expect(left.map((b) => b.id)).not.toContain(made.id);
+  });
+});

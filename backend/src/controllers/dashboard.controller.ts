@@ -68,6 +68,6 @@ export const clearNetWorth: RequestHandler = async (req, res) => {
 };
 
 export const forecast: RequestHandler = async (req, res) => {
-  const { currency } = getValidated(req, "query", forecastQuerySchema);
-  res.json({ data: await reports.monthForecast(uid(req), currency) });
+  const { currency, goal } = getValidated(req, "query", forecastQuerySchema);
+  res.json({ data: await reports.monthForecast(uid(req), currency, goal) });
 };

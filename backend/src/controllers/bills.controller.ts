@@ -1,5 +1,6 @@
 import {
   changeRecurringSchema,
+  createBillSchema,
   createRecurringSchema,
   idParamSchema,
   listBillsQuerySchema,
@@ -77,4 +78,15 @@ export const setOverride: RequestHandler = async (req, res) => {
 export const clearOverride: RequestHandler = async (req, res) => {
   const { id, month } = getValidated(req, "params", recurringMonthParamsSchema);
   res.json({ data: await recurring.clearOverride(uid(req), id, month) });
+};
+
+export const createBill: RequestHandler = async (req, res) => {
+  const input = getValidated(req, "body", createBillSchema);
+  res.status(201).json({ data: await bills.createBill(uid(req), input) });
+};
+
+export const removeBill: RequestHandler = async (req, res) => {
+  const { id } = getValidated(req, "params", idParamSchema);
+  await bills.deleteBill(uid(req), id);
+  res.status(204).end();
 };

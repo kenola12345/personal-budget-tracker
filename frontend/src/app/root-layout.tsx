@@ -17,6 +17,8 @@ const NAV = [
   { to: "/transactions", label: "Transactions" },
   { to: "/history", label: "History" },
   { to: "/bills", label: "Bills" },
+  { to: "/budgets", label: "Budgets" },
+  { to: "/subscriptions", label: "Subscriptions" },
   { to: "/recurring", label: "Recurring" },
   { to: "/import", label: "Import" },
   { to: "/categories", label: "Categories" },

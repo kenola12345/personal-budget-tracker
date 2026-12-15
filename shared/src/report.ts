@@ -84,13 +84,17 @@ export type HistoryMonth = {
 };
 export type HistoryReport = { currency: CurrencyCode; months: HistoryMonth[] };
 
-export const forecastQuerySchema = z.object({ currency: z.enum(CURRENCY_CODES).optional() });
+export const forecastQuerySchema = z.object({
+  currency: z.enum(CURRENCY_CODES).optional(),
+  /** How much you want to keep this month, in the smallest unit. */
+  goal: z.coerce.number().int().min(0).max(2147483647).default(0),
+});
 
-type Upcoming = { name: string; date: string; amount: number };
+type Item = { name: string; date: string; amount: number };
 
 /**
- * Looking ahead in the current budget month: the money you have now, plus income still to arrive,
- * minus fixed payments and card bills still to leave the bank. What is left is what you can spend.
+ * A plan for the current budget month, built from the income of that month (not from what is in the bank):
+ * income - fixed payments - card bills leaving the bank - what you want to save = what you can spend.
  */
 export type MonthForecast = {
   currency: CurrencyCode;
@@ -100,17 +104,24 @@ export type MonthForecast = {
   today: string;
   /** Days from today to the last day of the month, today included. */
   daysLeft: number;
-  /** Bank, cash and e-money balances that count towards your net worth (credit cards excluded). */
-  cashNow: number;
-  upcomingIncome: Upcoming[];
-  /** Rent, subscriptions and other recurring payments still due this month. */
-  upcomingFixed: Upcoming[];
-  /** Card statements (not yet paid) that leave your bank this month. */
-  upcomingBills: Upcoming[];
-  /** cashNow + income - fixed - bills. Negative = you would run short before the month ends. */
-  projectedEnd: number;
-  /** Per remaining day, when there is something left to spend; 0 otherwise. */
-  perDay: number;
-  /** Everyday spending already recorded this month (purchases to date). */
+  /** Recorded and scheduled income of the month, with whether each has arrived yet. */
+  income: (Item & { received: boolean })[];
+  incomeTotal: number;
+  /** Rent, subscriptions and other recurring payments of the month. */
+  fixed: Item[];
+  fixedTotal: number;
+  /** Card statements that leave your bank this month. */
+  bills: Item[];
+  billsTotal: number;
+  savingsGoal: number;
+  /** income - fixed - bills - goal: the month's budget for everyday spending. */
+  budget: number;
+  /** Everyday spending paid straight away this month (cash, bank, e-money). Card purchases are billed later. */
   spentSoFar: number;
+  /** budget - spentSoFar. Negative = over budget, and the savings goal is at risk. */
+  remaining: number;
+  /** remaining spread over the days left; 0 when nothing is left. */
+  perDay: number;
+  /** What you would keep if you spend no more than the budget; falls below the goal when you overspend. */
+  projectedSavings: number;
 };

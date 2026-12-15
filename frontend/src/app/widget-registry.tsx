@@ -8,6 +8,7 @@ import {
 } from "@/features/accounts/components/account-widgets";
 import { useMe } from "@/features/auth/api/auth-queries";
 import { OwedThisMonthWidget } from "@/features/bills/components/bill-widgets";
+import { BudgetsWidget } from "@/features/budgets/components/budget-widgets";
 import { useCategories } from "@/features/categories/api/category-queries";
 import {
   HistoryTrendWidget,
@@ -16,6 +17,7 @@ import {
   SpendingByCategoryWidget,
   type TrendMetric,
 } from "@/features/reports/components/report-widgets";
+import { SubscriptionsWidget } from "@/features/subscriptions/components/subscription-widgets";
 import type { WidgetDefinition } from "@/features/widgets/types/widget-definition";
 
 import { NextPaymentsWidget } from "./widgets/next-payments-widget";
@@ -202,10 +204,30 @@ export const WIDGETS: Record<WidgetType, WidgetDefinition> = {
     href: "/history",
     title: "Left to spend",
     description:
-      "What you can still spend this month after rent, card bills and the income still to arrive.",
+      "What you can still spend this month from your income, after rent, card bills and what you want to save.",
     sizes: ALL,
     defaultSize: "medium",
     render: ({ size }) => <ForecastWidget size={size} />,
+  },
+  budgets: {
+    type: "budgets",
+    tint: "income",
+    href: "/budgets",
+    title: "Budgets",
+    description: "Your monthly limits as bars: green, amber near the limit, red when over.",
+    sizes: ALL,
+    defaultSize: "medium",
+    render: ({ size }) => <BudgetsWidget size={size} />,
+  },
+  subscriptions: {
+    type: "subscriptions",
+    tint: "fixed",
+    href: "/subscriptions",
+    title: "Subscriptions",
+    description: "What you pay every month for Netflix, Spotify and the like.",
+    sizes: ALL,
+    defaultSize: "small",
+    render: ({ size }) => <SubscriptionsWidget size={size} />,
   },
   "history-trend": {
     type: "history-trend",
@@ -236,6 +258,7 @@ export const WIDGETS: Record<WidgetType, WidgetDefinition> = {
 export const DEFAULT_ITEMS: WidgetItem[] = [
   { id: "default-forecast", type: "month-forecast", size: "medium", settings: {} },
   { id: "default-history", type: "history-trend", size: "medium", settings: {} },
+  { id: "default-budgets", type: "budgets", size: "medium", settings: {} },
   { id: "default-owed", type: "owed-this-month", size: "small", settings: {} },
   { id: "default-net-worth", type: "net-worth", size: "small", settings: {} },
   { id: "default-next", type: "next-payments", size: "medium", settings: {} },

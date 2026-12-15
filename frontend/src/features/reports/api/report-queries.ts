@@ -80,8 +80,8 @@ export function useMonthTransactionEdit() {
   };
 }
 
-export const useForecast = (currency: CurrencyCode) =>
+export const useForecast = (currency: CurrencyCode, goal: number) =>
   useQuery({
-    queryKey: [...reportKeys.all, "forecast", currency] as const,
-    queryFn: () => fetchForecast(currency),
+    queryKey: [...reportKeys.all, "forecast", currency, goal] as const,
+    queryFn: () => fetchForecast(currency, goal),
   });

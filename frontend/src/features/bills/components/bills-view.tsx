@@ -1,13 +1,16 @@
-import type { Bill, Category } from "@template/shared";
-import { useState } from "react";
+import type { Bill, Category, CurrencyCode } from "@template/shared";
+import { type SubmitEvent, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { DateField } from "@/components/ui/date-field";
 import { ErrorMessage } from "@/components/ui/error-message";
+import { FormField } from "@/components/ui/form-field";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api-client";
-import { formatMoney } from "@/lib/money";
+import { formString } from "@/lib/form";
+import { formatMoney, parseAmount } from "@/lib/money";
 
-import { useBills, usePayBill } from "../api/bill-queries";
+import { useBills, useCreateBill, useDeleteBill, usePayBill } from "../api/bill-queries";
 
 type AccountOption = {
   id: string;
@@ -42,6 +45,7 @@ function countdown(bill: Bill): string {
 
 function BillCard({ bill, categories, accounts, onPaid }: { bill: Bill } & Props) {
   const pay = usePayBill();
+  const remove = useDeleteBill();
   const [fromAccountId, setFromAccountId] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -101,6 +105,19 @@ function BillCard({ bill, categories, accounts, onPaid }: { bill: Bill } & Props
         </div>
       </div>
 
+      {bill.byMerchant.length === 0 && (
+        <div className="mt-3 flex items-center gap-3 text-sm">
+          <span className="text-muted">Added by hand</span>
+          <Button
+            variant="danger"
+            onClick={() => {
+              if (window.confirm("Delete this bill?")) remove.mutate(bill.id);
+            }}
+          >
+            Delete
+          </Button>
+        </div>
+      )}
       <details className="mt-3 text-sm">
         <summary className="cursor-pointer text-muted">What this bill is made of</summary>
         <div className="mt-2 grid gap-4 sm:grid-cols-2">
@@ -164,21 +181,153 @@ function BillCard({ bill, categories, accounts, onPaid }: { bill: Bill } & Props
 }
 
 /** "How much do I owe?": card bills, soonest first, with what is behind each one. */
-export function BillsView(props: Props) {
-  const { data, isPending, isError } = useBills();
-  if (isPending) return <Spinner />;
-  if (isError) return <ErrorMessage message="Could not load your bills" />;
-  if (data.length === 0) {
+/** Add a bill by hand: any account (a credit card is not needed), what it is, the day it is paid and the amount. */
+function AddBillForm({ accounts, onDone }: { accounts: AccountOption[]; onDone: () => void }) {
+  const create = useCreateBill();
+  const cards = accounts.filter((a) => !a.archived);
+  const [accountId, setAccountId] = useState(cards[0]?.id ?? "");
+  const [paid, setPaid] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const currency = (cards.find((c) => c.id === accountId)?.currency ?? "JPY") as CurrencyCode;
+
+  if (cards.length === 0) {
     return (
-      <p className="rounded-card border border-dashed border-line p-6 text-center text-sm text-muted">
-        No bills yet. Import a card statement and its bill appears here.
+      <p className="rounded-card border border-dashed border-line p-4 text-sm text-muted">
+        Add an account on the Balances page first.
       </p>
     );
   }
+  const isCard = accounts.find((a) => a.id === accountId)?.kind === "CREDIT_CARD";
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const paymentDate = formString(form, "paymentDate");
+    const name = formString(form, "name").trim();
+    const totalAmount = parseAmount(formString(form, "amount"), currency);
+    if (!paymentDate) {
+      setError("Choose the debit date");
+      return;
+    }
+    if (totalAmount === null || totalAmount <= 0) {
+      setError(`Enter a valid amount in ${currency}`);
+      return;
+    }
+    if (!isCard && name === "") {
+      setError("Say what this bill is, for example Electricity");
+      return;
+    }
+    create.mutate(
+      {
+        accountId,
+        paymentDate,
+        totalAmount,
+        ...(name && { name }),
+        ...(paid && { alreadyPaid: true }),
+      },
+      {
+        onSuccess: onDone,
+        onError: (err) => {
+          setError(err instanceof ApiError ? err.message : "Could not save");
+        },
+      },
+    );
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      noValidate
+      className="bubble flex flex-col gap-3 p-5"
+      aria-label="Add a bill"
+    >
+      <h3 className="font-semibold">Add a bill</h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="flex flex-col gap-1 text-sm">
+          Account
+          <select
+            value={accountId}
+            onChange={(e) => {
+              setAccountId(e.target.value);
+            }}
+            className="rounded-lg border border-line bg-surface px-3 py-2 text-sm"
+          >
+            {cards.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({c.currency})
+              </option>
+            ))}
+          </select>
+        </label>
+        <FormField
+          id="new-bill-name"
+          name="name"
+          label={isCard ? "Name (optional)" : "What is it?"}
+          placeholder="Electricity"
+        />
+        <DateField id="new-bill-date" name="paymentDate" label="Debit date" />
+        <FormField
+          id="new-bill-amount"
+          name="amount"
+          inputMode="decimal"
+          label={`Amount (${currency})`}
+        />
+      </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={paid}
+          onChange={(e) => {
+            setPaid(e.target.checked);
+          }}
+        />
+        Already paid (an old bill: add it to my history and leave my balances as they are)
+      </label>
+      {error && <ErrorMessage message={error} />}
+      <div className="flex gap-2">
+        <Button type="submit" disabled={create.isPending}>
+          Add bill
+        </Button>
+        <Button variant="secondary" onClick={onDone}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function BillsView(props: Props) {
+  const [adding, setAdding] = useState(false);
+  const { data, isPending, isError } = useBills();
+  if (isPending) return <Spinner />;
+  if (isError) return <ErrorMessage message="Could not load your bills" />;
   const open = data.filter((b) => b.status !== "PAID");
   const paid = data.filter((b) => b.status === "PAID").reverse();
   return (
     <div className="flex flex-col gap-6">
+      <div>
+        {adding ? (
+          <AddBillForm
+            accounts={props.accounts}
+            onDone={() => {
+              setAdding(false);
+            }}
+          />
+        ) : (
+          <Button
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            Add a bill
+          </Button>
+        )}
+      </div>
+      {data.length === 0 && (
+        <p className="rounded-card border border-dashed border-line p-6 text-center text-sm text-muted">
+          No bills yet. Import a card statement, or add a bill by hand.
+        </p>
+      )}
       {open.length > 0 && (
         <ul className="flex flex-col gap-3" aria-label="Bills to pay">
           {open.map((b) => (

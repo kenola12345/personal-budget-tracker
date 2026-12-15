@@ -13,6 +13,8 @@ export const WIDGET_TYPES = [
   "income-vs-expenses",
   "history-trend",
   "month-forecast",
+  "budgets",
+  "subscriptions",
   "quick-actions",
 ] as const;
 

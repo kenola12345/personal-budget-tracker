@@ -87,18 +87,23 @@ export async function statementsOverview(
   const [bills, categories, accounts] = await Promise.all([
     prisma.bill.findMany({
       where: { userId },
-      include: { account: { select: { name: true, currency: true, linkedAccountId: true } } },
+      include: {
+        account: { select: { name: true, kind: true, currency: true, linkedAccountId: true } },
+      },
       orderBy: { paymentDate: "desc" },
     }),
     prisma.category.findMany({ where: { userId }, select: { id: true, parentId: true } }),
     prisma.account.findMany({ where: { userId }, select: { id: true, name: true } }),
   ]);
   const bankName = new Map(accounts.map((a) => [a.id, a.name]));
+  // The account that pays a bill: a card's linked bank, or the bank/cash account the bill sits on.
+  const payerOf = (b: (typeof bills)[number]): string | null =>
+    b.account.kind === "CREDIT_CARD" ? b.account.linkedAccountId : b.accountId;
 
   // Combine: same paying bank + same debit day + same currency = one statement.
   const grouped = new Map<string, typeof bills>();
   for (const bill of bills) {
-    const bank = bill.account.linkedAccountId ?? `card:${bill.accountId}`;
+    const bank = payerOf(bill) ?? `card:${bill.accountId}`;
     const key = `${bank}|${dateOf(bill.paymentDate)}|${bill.account.currency}`;
     grouped.set(key, [...(grouped.get(key) ?? []), bill]);
   }
@@ -124,7 +129,7 @@ export async function statementsOverview(
     const cards = list.map((b): StatementCard => ({
       billId: b.id,
       accountId: b.accountId,
-      accountName: b.account.name,
+      accountName: b.name || b.account.name,
       totalAmount: b.totalAmount,
       // OVERDUE is derived from the date so it can't go stale.
       status: b.status === "PAID" ? "PAID" : daysUntil < 0 ? "OVERDUE" : "UPCOMING",
@@ -134,10 +139,8 @@ export async function statementsOverview(
     const entries = txs.flatMap((t) => entriesOf(t, t.direction === "IN" ? -1 : 1));
     return {
       key,
-      bankAccountId: first.account.linkedAccountId,
-      bankName: first.account.linkedAccountId
-        ? (bankName.get(first.account.linkedAccountId) ?? null)
-        : null,
+      bankAccountId: payerOf(first),
+      bankName: payerOf(first) ? (bankName.get(payerOf(first) as string) ?? null) : null,
       currency: first.account.currency as CurrencyCode,
       paymentDate: dateOf(first.paymentDate),
       status: statementStatus(cards.map((c) => c.status)),

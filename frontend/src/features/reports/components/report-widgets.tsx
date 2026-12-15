@@ -7,7 +7,7 @@ import { WidgetMessage } from "@/components/ui/widget-message";
 import { formatMoney } from "@/lib/money";
 
 import { useForecast, useHistory, useMonthlyReport, useTrendReport } from "../api/report-queries";
-import { ForecastSummary } from "./forecast-card";
+import { ForecastSummary, readGoal } from "./forecast-card";
 
 const FALLBACK_COLOR = "#94A3B8";
 
@@ -175,15 +175,15 @@ export function MonthForecastWidget({
   size: WidgetSize;
   currency: CurrencyCode;
 }) {
-  const { data, isPending, isError } = useForecast(currency);
+  const { data, isPending, isError } = useForecast(currency, readGoal(currency));
   if (isPending) return <WidgetMessage kind="loading">Loading…</WidgetMessage>;
   if (isError) return <WidgetMessage kind="error">Could not load the forecast</WidgetMessage>;
-  const sum = (list: { amount: number }[]) => list.reduce((t, x) => t + x.amount, 0);
   const rows: [string, number, string][] = [
-    ["Money now", data.cashNow, ""],
-    ["Still coming in", sum(data.upcomingIncome), "+"],
-    ["Rent & fixed due", sum(data.upcomingFixed), "−"],
-    ["Card bills due", sum(data.upcomingBills), "−"],
+    ["Income this month", data.incomeTotal, "+"],
+    ["Rent & fixed", data.fixedTotal, "−"],
+    ["Card bills", data.billsTotal, "−"],
+    ["Savings goal", data.savingsGoal, "−"],
+    ["Spent so far", data.spentSoFar, "−"],
   ];
   return (
     <div className="flex flex-col gap-3">
@@ -200,6 +200,9 @@ export function MonthForecastWidget({
             </li>
           ))}
         </ul>
+      )}
+      {size !== "small" && data.savingsGoal === 0 && (
+        <p className="text-xs text-muted">Set how much you want to save on the History page.</p>
       )}
     </div>
   );

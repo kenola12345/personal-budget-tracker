@@ -311,51 +311,61 @@ describe("reports", () => {
       .expect(400);
   });
 
-  it("forecast: cash now plus income to come, minus fixed payments and unpaid card bills", async () => {
+  it("forecast: this month's income minus fixed costs, card bills and the savings goal", async () => {
     await request(app).get("/api/reports/forecast").expect(401);
     const agent = await signedUpAgent();
-    const { jpy } = await seed(agent);
-    await agent.post(`/api/accounts/${jpy}/balance`).send({ amount: 200_000 }).expect(201);
-    const day = (n: number) => {
-      const d = new Date();
-      d.setUTCDate(d.getUTCDate() + n);
-      return d.toISOString().slice(0, 10);
-    };
-    // Far enough ahead to be "still to come" whatever day the test runs, but inside the month
-    // only when the month has room: so assert on the pieces, not on the exact month placement.
-    const f1 = (await agent.get("/api/reports/forecast").expect(200)).body.data as {
-      cashNow: number;
-      projectedEnd: number;
-      perDay: number;
-      daysLeft: number;
-      upcomingIncome: { amount: number }[];
-      upcomingFixed: { amount: number }[];
-    };
-    expect(f1.cashNow).toBe(200_000);
-    expect(f1.projectedEnd).toBe(200_000);
-    expect(f1.daysLeft).toBeGreaterThanOrEqual(1);
-    expect(f1.perDay).toBe(Math.floor(200_000 / f1.daysLeft));
+    const { jpy, tx } = await seed(agent);
+    // A big balance must not matter: the plan comes from the month's income.
+    await agent.post(`/api/accounts/${jpy}/balance`).send({ amount: 5_000_000 }).expect(201);
+    await agent
+      .post("/api/recurring")
+      .send({
+        name: "Salary",
+        amount: 300_000,
+        direction: "IN",
+        frequency: "MONTHLY",
+        dayOfMonth: 1,
+        accountId: jpy,
+      })
+      .expect(201);
+    await agent
+      .post("/api/recurring")
+      .send({
+        name: "Rent",
+        amount: 100_000,
+        direction: "OUT",
+        frequency: "MONTHLY",
+        dayOfMonth: 1,
+        accountId: jpy,
+      })
+      .expect(201);
+    await tx(jpy, 20_000, "OUT");
 
-    // A rent that is due later this month reduces what is left. Use the last day so it is always ahead.
-    const last = day(0).slice(0, 8) + "28";
-    if (last > day(0)) {
-      await agent
-        .post("/api/recurring")
-        .send({
-          name: "Rent",
-          amount: 80_000,
-          direction: "OUT",
-          frequency: "MONTHLY",
-          dayOfMonth: 28,
-          accountId: jpy,
-        })
-        .expect(201);
-      const f2 = (await agent.get("/api/reports/forecast").expect(200)).body.data as typeof f1;
-      expect(f2.upcomingFixed.map((p) => p.amount)).toEqual([80_000]);
-      expect(f2.projectedEnd).toBe(120_000);
-    }
-    // Currency is validated.
+    type F = {
+      incomeTotal: number;
+      fixedTotal: number;
+      budget: number;
+      spentSoFar: number;
+      remaining: number;
+      projectedSavings: number;
+      savingsGoal: number;
+    };
+    const f = (await agent.get("/api/reports/forecast?goal=50000").expect(200)).body.data as F;
+    expect(f.incomeTotal).toBe(300_000);
+    expect(f.fixedTotal).toBe(100_000);
+    expect(f.savingsGoal).toBe(50_000);
+    expect(f.budget).toBe(150_000);
+    expect(f.spentSoFar).toBe(20_000);
+    expect(f.remaining).toBe(130_000);
+    expect(f.projectedSavings).toBe(50_000);
+
+    // Overspending eats into the savings goal.
+    await tx(jpy, 200_000, "OUT");
+    const over = (await agent.get("/api/reports/forecast?goal=50000").expect(200)).body.data as F;
+    expect(over.remaining).toBe(-70_000);
+    expect(over.projectedSavings).toBe(-20_000);
     await agent.get("/api/reports/forecast?currency=XXX").expect(400);
+    await agent.get("/api/reports/forecast?goal=-5").expect(400);
   });
 
   it("history: validates the query and requires login", async () => {

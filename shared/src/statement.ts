@@ -13,9 +13,28 @@ export const statementsQuerySchema = z.object({
 export type StatementsQuery = z.infer<typeof statementsQuerySchema>;
 
 /** Change when a bill leaves the bank (the user knows better than the statement). */
-export const updateBillSchema = z.object({
-  paymentDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use the format YYYY-MM-DD"),
+const dayString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use the format YYYY-MM-DD");
+
+export const updateBillSchema = z
+  .object({
+    paymentDate: dayString.optional(),
+    /** Correct the amount, e.g. of a bill you added by hand. */
+    totalAmount: z.number().int().positive("Amount must be more than 0").max(2147483647).optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, "Send at least one field to update");
+
+/** A bill you add yourself, without importing a statement. */
+export const createBillSchema = z.object({
+  /** The account the bill belongs to: a credit card, or the bank / cash account that pays it. */
+  accountId: z.string().min(1, "Choose an account"),
+  /** What the bill is, e.g. "Electricity". Optional for a card (its name is used). */
+  name: z.string().trim().max(50).optional(),
+  paymentDate: dayString,
+  totalAmount: z.number().int().positive("Amount must be more than 0").max(2147483647),
+  /** An old bill that is already settled: kept as history, balances stay as they are. */
+  alreadyPaid: z.boolean().optional(),
 });
+export type CreateBillInput = z.infer<typeof createBillSchema>;
 export type UpdateBillInput = z.infer<typeof updateBillSchema>;
 
 /** One transaction's share of a division. A split transaction appears once per part. */

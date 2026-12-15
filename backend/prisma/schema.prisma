@@ -38,6 +38,8 @@ model User {
   recurrings        Recurring[]
   widgetLayouts     WidgetLayout[]
   netWorthOverrides NetWorthOverride[]
+  subscriptions     Subscription[]
+  budgets           Budget[]
 
   @@map("users")
 }
@@ -141,6 +143,7 @@ model Category {
   splits         TransactionSplit[]
   rules          CategoryRule[]
   recurringItems Recurring[]
+  budgets        Budget[]
   widgetLayouts  WidgetLayout[]
 
   @@index([userId])
@@ -213,13 +216,15 @@ model Bill {
   accountId    String
   account      Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
   paymentDate  DateTime      @db.Date
+  /// A label for a bill added by hand ("Electricity"). Empty for imported card statements.
+  name         String        @default("")
   /// お支払い合計額 as printed on the statement.
   totalAmount  Int
   status       BillStatus    @default(UPCOMING)
   paidAt       DateTime?
   transactions Transaction[]
 
-  @@unique([accountId, paymentDate])
+  @@unique([accountId, paymentDate, name])
   @@index([userId])
   @@map("bills")
 }
@@ -319,6 +324,44 @@ model NetWorthOverride {
 
   @@unique([userId, month, currency])
   @@map("net_worth_overrides")
+}
+
+enum SubStatus {
+  SUGGESTED
+  CONFIRMED
+  DISMISSED
+  CANCELLED
+}
+
+/// The user's decision about a detected subscription. Detection itself is computed from transactions.
+model Subscription {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Normalised merchant name the decision applies to.
+  merchantKey String
+  status      SubStatus @default(SUGGESTED)
+
+  @@unique([userId, merchantKey])
+  @@map("subscriptions")
+}
+
+/// A monthly spending limit for one category (and its subcategories), or for everything (categoryId null).
+model Budget {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  /// Only transactions in this currency count.
+  currency   String
+  /// Smallest unit of the currency.
+  limit      Int
+  /// Unspent money of last month is added to this month's limit.
+  rollover   Boolean   @default(false)
+
+  @@index([userId])
+  @@map("budgets")
 }
 
 model WidgetLayout {

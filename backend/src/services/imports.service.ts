@@ -157,9 +157,11 @@ export async function saveImport(userId: string, input: ImportSaveBody): Promise
       });
       const bill = await tx.bill.upsert({
         where: {
-          accountId_paymentDate: {
+          accountId_paymentDate_name: {
             accountId: input.accountId,
             paymentDate: toDate(paymentDate),
+            // Imported statements have no label; only bills added by hand do.
+            name: "",
           },
         },
         create: {

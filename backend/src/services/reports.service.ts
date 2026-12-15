@@ -292,10 +292,11 @@ export async function clearNetWorth(
   await prisma.netWorthOverride.deleteMany({ where: { userId, month, currency } });
 }
 
-/** What can still be spent this month once the money still to arrive and the payments still due are counted. */
+/** A budget for the current month from that month's income: what is left after fixed costs, card bills and your savings goal. */
 export async function monthForecast(
   userId: string,
-  currency?: CurrencyCode,
+  currency: CurrencyCode | undefined,
+  goal: number,
 ): Promise<MonthForecast> {
   const settings = await userSettings(userId);
   const cur = currency ?? (settings.mainCurrency as CurrencyCode);
@@ -303,65 +304,66 @@ export async function monthForecast(
   const month = budgetMonthOf(today, settings.monthStartDay);
   const { from, to } = monthRange(month, settings.monthStartDay);
 
-  const [accounts, snapshots, scheduled, bills, spent] = await Promise.all([
-    prisma.account.findMany({
-      where: { userId, currency: cur, includeInTotal: true, archived: false },
-      select: { id: true, kind: true },
-    }),
-    prisma.balanceSnapshot.findMany({
-      where: { userId, account: { currency: cur, includeInTotal: true, archived: false } },
-      orderBy: { takenAt: "asc" },
-      select: { accountId: true, amount: true },
-    }),
+  const [scheduled, recordedIncome, bills, spent] = await Promise.all([
     scheduledBetween(userId, cur, from, to),
+    prisma.transaction.findMany({
+      where: {
+        userId,
+        direction: "IN",
+        account: { currency: cur },
+        date: { gte: toDate(from), lte: toDate(to) },
+      },
+      select: { merchant: true, date: true, amount: true },
+      orderBy: { date: "asc" },
+    }),
     prisma.bill.findMany({
       where: {
         userId,
-        status: { not: "PAID" },
-        paymentDate: { lte: toDate(to) },
+        paymentDate: { gte: toDate(from), lte: toDate(to) },
         account: { currency: cur },
       },
       select: { paymentDate: true, totalAmount: true, account: { select: { name: true } } },
       orderBy: { paymentDate: "asc" },
     }),
+    // Card purchases are paid by the statement later, so only direct payments count as spent now.
     prisma.transaction.aggregate({
       where: {
         userId,
         direction: "OUT",
-        account: { currency: cur },
+        billId: null,
+        account: { currency: cur, kind: { not: "CREDIT_CARD" } },
         date: { gte: toDate(from), lte: toDate(today < to ? today : to) },
       },
       _sum: { amount: true },
     }),
   ]);
 
-  // Latest balance per account; cards are left out because their bills are counted separately.
-  const latest = new Map<string, number>();
-  for (const snap of snapshots) latest.set(snap.accountId, snap.amount);
-  const cardIds = new Set(accounts.filter((a) => a.kind === "CREDIT_CARD").map((a) => a.id));
-  const cashNow = [...latest.entries()]
-    .filter(([id]) => !cardIds.has(id))
-    .reduce((sum, [, amount]) => sum + amount, 0);
-
-  // A payment dated today is assumed to be in your balance already.
-  const ahead = scheduled
-    .filter((p) => p.date > today)
-    .sort((a, b) => a.date.localeCompare(b.date));
-  const upcomingIncome = ahead
-    .filter((p) => p.direction === "IN")
-    .map((p) => ({ name: p.name, date: p.date, amount: p.amount }));
-  const upcomingFixed = ahead
+  const sorted = [...scheduled].sort((a, b) => a.date.localeCompare(b.date));
+  const income = [
+    ...sorted
+      .filter((p) => p.direction === "IN")
+      .map((p) => ({ name: p.name, date: p.date, amount: p.amount, received: p.date <= today })),
+    ...recordedIncome.map((t) => {
+      const date = t.date.toISOString().slice(0, 10);
+      return { name: t.merchant, date, amount: t.amount, received: date <= today };
+    }),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+  const fixed = sorted
     .filter((p) => p.direction === "OUT")
     .map((p) => ({ name: p.name, date: p.date, amount: p.amount }));
-  // Unpaid statements, including overdue ones: they still have to leave the bank.
-  const upcomingBills = bills.map((b) => ({
+  const billItems = bills.map((b) => ({
     name: b.account.name,
     date: b.paymentDate.toISOString().slice(0, 10),
     amount: b.totalAmount,
   }));
 
   const sum = (list: { amount: number }[]) => list.reduce((t, x) => t + x.amount, 0);
-  const projectedEnd = cashNow + sum(upcomingIncome) - sum(upcomingFixed) - sum(upcomingBills);
+  const incomeTotal = sum(income);
+  const fixedTotal = sum(fixed);
+  const billsTotal = sum(billItems);
+  const budget = incomeTotal - fixedTotal - billsTotal - goal;
+  const spentSoFar = spent._sum.amount ?? 0;
+  const remaining = budget - spentSoFar;
   const daysLeft = Math.max(1, daysBetween(today, to) + 1);
 
   return {
@@ -371,12 +373,17 @@ export async function monthForecast(
     to,
     today,
     daysLeft,
-    cashNow,
-    upcomingIncome,
-    upcomingFixed,
-    upcomingBills,
-    projectedEnd,
-    perDay: projectedEnd > 0 ? Math.floor(projectedEnd / daysLeft) : 0,
-    spentSoFar: spent._sum.amount ?? 0,
+    income,
+    incomeTotal,
+    fixed,
+    fixedTotal,
+    bills: billItems,
+    billsTotal,
+    savingsGoal: goal,
+    budget,
+    spentSoFar,
+    remaining,
+    perDay: remaining > 0 ? Math.floor(remaining / daysLeft) : 0,
+    projectedSavings: goal + Math.min(0, remaining),
   };
 }

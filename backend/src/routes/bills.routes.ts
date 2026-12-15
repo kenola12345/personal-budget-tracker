@@ -1,5 +1,6 @@
 import {
   changeRecurringSchema,
+  createBillSchema,
   createRecurringSchema,
   idParamSchema,
   listBillsQuerySchema,
@@ -20,6 +21,8 @@ export const billsRouter = Router();
 billsRouter.use(["/bills", "/recurring", "/statements"], requireAuth);
 
 billsRouter.get("/bills", validate({ query: listBillsQuerySchema }), controller.listBills);
+billsRouter.post("/bills", validate({ body: createBillSchema }), controller.createBill);
+billsRouter.delete("/bills/:id", validate({ params: idParamSchema }), controller.removeBill);
 billsRouter.post(
   "/bills/:id/pay",
   validate({ params: idParamSchema, body: payBillSchema }),

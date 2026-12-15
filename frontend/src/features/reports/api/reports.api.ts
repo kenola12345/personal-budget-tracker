@@ -45,5 +45,5 @@ export const updateMonthTransaction = (
 export const deleteMonthTransaction = (id: string): Promise<void> =>
   apiFetch<undefined>(`/transactions/${id}`, { method: "DELETE" });
 
-export const fetchForecast = (currency: CurrencyCode): Promise<MonthForecast> =>
-  apiFetch<MonthForecast>(`/reports/forecast?currency=${currency}`);
+export const fetchForecast = (currency: CurrencyCode, goal: number): Promise<MonthForecast> =>
+  apiFetch<MonthForecast>(`/reports/forecast?currency=${currency}&goal=${String(goal)}`);
