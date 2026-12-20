@@ -1,0 +1,50 @@
+import { Link } from "react-router";
+
+import { ErrorMessage } from "@/components/ui/error-message";
+import { Spinner } from "@/components/ui/spinner";
+import { useOverview } from "@/features/finance/api/finance-queries";
+import { BalanceHero } from "@/features/finance/components/balance-hero";
+import { CategoryBars } from "@/features/finance/components/habit-list";
+import { MonthSummary } from "@/features/finance/components/month-summary";
+import { MonthSwitcher } from "@/features/finance/components/month-switcher";
+import { SpendingCalendar } from "@/features/finance/components/spending-calendar";
+import { useMonth } from "@/hooks/use-month";
+
+export function HomePage() {
+  const [month, setMonth] = useMonth();
+  const { data, isPending, isError } = useOverview(month);
+
+  return (
+    <div className="flex flex-col gap-4">
+      {isPending ? (
+        <Spinner />
+      ) : isError ? (
+        <ErrorMessage message="Could not load your money" />
+      ) : (
+        <>
+          <BalanceHero total={data.totalBalance} accounts={data.accounts} />
+          <MonthSwitcher month={month} onChange={setMonth} />
+          <MonthSummary overview={data} />
+          <SpendingCalendar overview={data} />
+          {data.habits.some((h) => h.amount > 0) && (
+            <section aria-label="Habits to watch" className="card flex flex-col gap-3 p-5">
+              <div className="flex items-baseline justify-between">
+                <h3 className="font-semibold">Habits to watch</h3>
+                <Link
+                  to={`/insights?month=${month}`}
+                  className="text-sm font-medium text-brand-700"
+                >
+                  See all
+                </Link>
+              </div>
+              <CategoryBars
+                items={data.habits.filter((h) => h.amount > 0).slice(0, 3)}
+                tone="bg-warn"
+              />
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

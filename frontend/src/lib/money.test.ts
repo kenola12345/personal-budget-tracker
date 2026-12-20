@@ -1,22 +1,25 @@
 import { describe, expect, it } from "vitest";
 
-import { parseAmount } from "./money";
+import { compactYen, formatYen, parseYen } from "./money";
 
-describe("parseAmount", () => {
-  it("handles currencies without decimals", () => {
-    expect(parseAmount("1,240,500", "JPY")).toBe(1240500);
-    expect(parseAmount("12.5", "JPY")).toBeNull();
+describe("money", () => {
+  it("formats whole yen", () => {
+    expect(formatYen(138377).replace(/\s/g, "")).toMatch(/138,377/);
   });
 
-  it("converts decimals to the smallest unit exactly", () => {
-    expect(parseAmount("2,450.00", "USD")).toBe(245000);
-    expect(parseAmount("0.1", "USD")).toBe(10);
-    expect(parseAmount("15.239", "USD")).toBeNull();
+  it("shortens for the calendar", () => {
+    expect(compactYen(496)).toBe("496");
+    expect(compactYen(-1900)).toBe("1.9K");
+    expect(compactYen(2000)).toBe("2K");
+    expect(compactYen(2_700_000)).toBe("2.7M");
   });
 
-  it("rejects garbage and keeps the sign", () => {
-    expect(parseAmount("abc", "USD")).toBeNull();
-    expect(parseAmount("", "USD")).toBeNull();
-    expect(parseAmount("-100", "JPY")).toBe(-100);
+  it("parses what people type", () => {
+    expect(parseYen("1,234")).toBe(1234);
+    expect(parseYen("¥ 5000")).toBe(5000);
+    expect(parseYen("１２３")).toBe(123);
+    expect(parseYen("12.5")).toBeNull();
+    expect(parseYen("abc")).toBeNull();
+    expect(parseYen("")).toBeNull();
   });
 });

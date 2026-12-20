@@ -13,371 +13,89 @@ enum UserRole {
 }
 
 model User {
-  id                String             @id @default(cuid())
-  email             String             @unique
-  name              String
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
   /// bcrypt hash. Never select or return this outside the auth service.
-  passwordHash      String
-  role              UserRole           @default(USER)
-  language          String             @default("ja")
-  /// ISO 4217. Only changes defaults and display; no stored amount is ever converted.
-  mainCurrency      String             @default("JPY")
-  /// First day of the budget month (e.g. 25 when paid on the 25th).
-  monthStartDay     Int                @default(1)
-  theme             String             @default("auto")
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-  accountGroups     AccountGroup[]
-  accounts          Account[]
-  balanceSnapshots  BalanceSnapshot[]
-  categories        Category[]
-  transactions      Transaction[]
-  bills             Bill[]
-  importBatches     ImportBatch[]
-  categoryRules     CategoryRule[]
-  recurrings        Recurring[]
-  widgetLayouts     WidgetLayout[]
-  netWorthOverrides NetWorthOverride[]
-  subscriptions     Subscription[]
-  budgets           Budget[]
+  passwordHash  String
+  role          UserRole  @default(USER)
+  language      String    @default("ja")
+  /// ISO 4217. The app only shows yen now; kept so profiles and sign-up stay unchanged.
+  mainCurrency  String    @default("JPY")
+  monthStartDay Int       @default(1)
+  theme         String    @default("auto")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  accounts      Account[]
+  expenses      Expense[]
+  incomes       Income[]
 
   @@map("users")
 }
 
 enum AccountKind {
-  BANK
-  EMONEY
-  CASH
-  CREDIT_CARD
+  CHECKING
   SAVINGS
+  CASH
   OTHER
 }
 
-model AccountGroup {
-  id        String    @id @default(cuid())
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  sortOrder Int
-  accounts  Account[]
-
-  @@index([userId])
-  @@map("account_groups")
-}
-
+/// A place where the user keeps money. The balance is typed in by hand and never changes by itself.
 model Account {
-  id                String            @id @default(cuid())
-  userId            String
-  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  groupId           String?
-  // Deleting a group keeps its accounts; they just become ungrouped.
-  group             AccountGroup?     @relation(fields: [groupId], references: [id], onDelete: SetNull)
-  kind              AccountKind
-  /// The user's own kind name ("Crypto", "Points"...), shown instead of `kind`.
-  customKindLabel   String?
-  name              String
-  institution       String?
-  /// ISO 4217. Independent of the user's main currency; fixed after creation.
-  currency          String            @default("JPY")
-  color             String
-  icon              String
-  sortOrder         Int
-  includeInTotal    Boolean           @default(true)
-  includeInForecast Boolean           @default(true)
-  archived          Boolean           @default(false)
-  snapshots         BalanceSnapshot[]
-  transactions      Transaction[]
-  importBatches     ImportBatch[]
-  bills             Bill[]
-  recurringItems    Recurring[]
-  /// Cards: the bank account that pays the bill. Deleting that bank just unlinks the card.
-  linkedAccountId   String?
-  linkedAccount     Account?          @relation("LinkedBank", fields: [linkedAccountId], references: [id], onDelete: SetNull)
-  linkedCards       Account[]         @relation("LinkedBank")
-  closingDay        Int?
-  paymentDay        Int?
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  kind      AccountKind @default(CHECKING)
+  /// Yen.
+  balance   Int         @default(0)
+  createdAt DateTime    @default(now())
+  /// When the balance was last typed in.
+  updatedAt DateTime    @updatedAt
 
   @@index([userId])
   @@map("accounts")
 }
 
-model BalanceSnapshot {
+enum ExpenseSource {
+  YOKOHAMA
+  PAYPAY
+  OTHER
+}
+
+/// One purchase. Pasted statements and hand-typed entries end up in the same table.
+model Expense {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime      @db.Date
+  merchant  String
+  /// Yen, always positive.
+  amount    Int
+  source    ExpenseSource @default(OTHER)
+  /// A key from CATEGORIES in shared.
+  category  String        @default("other")
+  note      String?
+  /// Set for pasted rows so pasting the same statement twice adds nothing.
+  importKey String?
+  createdAt DateTime      @default(now())
+
+  @@unique([userId, importKey])
+  @@index([userId, date])
+  @@map("expenses")
+}
+
+/// Salary or any other money that came in.
+model Income {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  accountId String
-  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  /// Smallest unit of the account's currency (yen, cents). Negative = owed (credit cards).
+  date      DateTime @db.Date
+  label     String   @default("Salary")
+  /// Yen, always positive.
   amount    Int
-  takenAt   DateTime @default(now())
-
-  @@index([userId, accountId, takenAt])
-  @@map("balance_snapshots")
-}
-
-enum Direction {
-  IN
-  OUT
-}
-
-enum PaymentType {
-  ONE_TIME
-  INSTALLMENT
-  REVOLVING
-}
-
-model Category {
-  id             String             @id @default(cuid())
-  userId         String
-  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  parentId       String?
-  // NoAction (checked at statement end), not Restrict: deleting a user cascades to everything at once.
-  parent         Category?          @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction)
-  children       Category[]         @relation("CategoryTree")
-  name           String
-  color          String
-  icon           String
-  direction      Direction
-  sortOrder      Int
-  transactions   Transaction[]
-  splits         TransactionSplit[]
-  rules          CategoryRule[]
-  recurringItems Recurring[]
-  budgets        Budget[]
-  widgetLayouts  WidgetLayout[]
-
-  @@index([userId])
-  @@map("categories")
-}
-
-model Transaction {
-  id               String             @id @default(cuid())
-  userId           String
-  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  accountId        String
-  account          Account            @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  date             DateTime           @db.Date
-  merchant         String
-  /// Original text from a statement (Phase 3). Null for manual entries.
-  merchantRaw      String?
-  /// Smallest unit of the account's currency. Always positive; `direction` gives the sign.
-  amount           Int
-  direction        Direction
-  categoryId       String?
-  category         Category?          @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  paymentType      PaymentType        @default(ONE_TIME)
-  installmentNo    Int?
-  installmentTotal Int?
-  /// Foreign purchase as printed on the statement. Information only, never used to convert.
-  originalAmount   Int?
-  originalCurrency String?
-  fxRate           Decimal?           @db.Decimal(14, 6)
-  fxDate           DateTime?          @db.Date
-  note             String?
-  tags             String[]
-  billId           String?
-  bill             Bill?              @relation(fields: [billId], references: [id], onDelete: SetNull)
-  importBatchId    String?
-  importBatch      ImportBatch?       @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
-  /// Row marker from the statement (# / B#). Information only.
-  sourceFlag       String?
-  noteFlag         String?
-  splits           TransactionSplit[]
-  createdAt        DateTime           @default(now())
+  createdAt DateTime @default(now())
 
   @@index([userId, date])
-  @@index([userId, accountId])
-  @@map("transactions")
-}
-
-model TransactionSplit {
-  id            String      @id @default(cuid())
-  transactionId String
-  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
-  categoryId    String
-  // Cascade only to survive user deletion; categories.service refuses to delete a category used in splits.
-  category      Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  amount        Int
-
-  @@index([transactionId])
-  @@map("transaction_splits")
-}
-
-enum BillStatus {
-  UPCOMING
-  PAID
-  OVERDUE
-}
-
-model Bill {
-  id           String        @id @default(cuid())
-  userId       String
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  accountId    String
-  account      Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  paymentDate  DateTime      @db.Date
-  /// A label for a bill added by hand ("Electricity"). Empty for imported card statements.
-  name         String        @default("")
-  /// お支払い合計額 as printed on the statement.
-  totalAmount  Int
-  status       BillStatus    @default(UPCOMING)
-  paidAt       DateTime?
-  transactions Transaction[]
-
-  @@unique([accountId, paymentDate, name])
-  @@index([userId])
-  @@map("bills")
-}
-
-model ImportBatch {
-  id           String        @id @default(cuid())
-  userId       String
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  accountId    String
-  account      Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  format       String
-  /// SHA-256 of the pasted text. The raw text is never kept (it holds card and cardholder details).
-  textHash     String
-  rowCount     Int
-  total        Int
-  createdAt    DateTime      @default(now())
-  transactions Transaction[]
-
-  @@unique([accountId, textHash])
-  @@index([userId])
-  @@map("import_batches")
-}
-
-model CategoryRule {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  matchText  String
-  /// "contains" | "regex"
-  matchType  String
-  categoryId String
-  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  priority   Int
-
-  @@index([userId])
-  @@map("category_rules")
-}
-
-enum Frequency {
-  MONTHLY
-  YEARLY
-  WEEKLY
-}
-
-model Recurring {
-  id          String              @id @default(cuid())
-  userId      String
-  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String
-  /// Smallest unit of the account's currency. Always positive; `direction` gives the sign.
-  amount      Int
-  direction   Direction
-  frequency   Frequency
-  /// MONTHLY / YEARLY. A short month uses its last day.
-  dayOfMonth  Int?
-  monthOfYear Int?
-  /// WEEKLY: 0 = Sunday.
-  dayOfWeek   Int?
-  accountId   String
-  account     Account             @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  categoryId  String?
-  category    Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  active      Boolean             @default(true)
-  /// First budget month it applies to ("YYYY-MM"). null = since before you started tracking.
-  startMonth  String?
-  /// Last month it applies to. null = still going. A job change ends one item and starts another.
-  endMonth    String?
-  overrides   RecurringOverride[]
-
-  @@index([userId])
-  @@map("recurring_items")
-}
-
-/// What actually came in / went out in one month when it differed from the usual amount (overtime, a one-off fee).
-model RecurringOverride {
-  id          String    @id @default(cuid())
-  recurringId String
-  recurring   Recurring @relation(fields: [recurringId], references: [id], onDelete: Cascade)
-  /// Calendar month of the occurrence, "YYYY-MM".
-  month       String
-  amount      Int
-
-  @@unique([recurringId, month])
-  @@map("recurring_overrides")
-}
-
-/// A net worth the user typed in for one month. It wins over the estimate, and the months before it are worked out from it.
-model NetWorthOverride {
-  id       String @id @default(cuid())
-  userId   String
-  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// Budget month, "YYYY-MM".
-  month    String
-  currency String
-  /// Smallest unit of the currency. May be negative.
-  amount   Int
-
-  @@unique([userId, month, currency])
-  @@map("net_worth_overrides")
-}
-
-enum SubStatus {
-  SUGGESTED
-  CONFIRMED
-  DISMISSED
-  CANCELLED
-}
-
-/// The user's decision about a detected subscription. Detection itself is computed from transactions.
-model Subscription {
-  id          String    @id @default(cuid())
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// Normalised merchant name the decision applies to.
-  merchantKey String
-  status      SubStatus @default(SUGGESTED)
-
-  @@unique([userId, merchantKey])
-  @@map("subscriptions")
-}
-
-/// A monthly spending limit for one category (and its subcategories), or for everything (categoryId null).
-model Budget {
-  id         String    @id @default(cuid())
-  userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  categoryId String?
-  category   Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  /// Only transactions in this currency count.
-  currency   String
-  /// Smallest unit of the currency.
-  limit      Int
-  /// Unspent money of last month is added to this month's limit.
-  rollover   Boolean   @default(false)
-
-  @@index([userId])
-  @@map("budgets")
-}
-
-model WidgetLayout {
-  id         String    @id @default(cuid())
-  userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// "dashboard" | "balances"
-  page       String
-  /// "mobile" | "desktop": the same user can arrange each screen size differently.
-  breakpoint String
-  /// [{ id, type, size, settings }] in display order. Validated with the shared Zod schema.
-  items      Json
-  updatedAt  DateTime  @updatedAt
-  category   Category? @relation(fields: [categoryId], references: [id])
-  categoryId String?
-
-  @@unique([userId, page, breakpoint])
-  @@map("widget_layouts")
+  @@map("incomes")
 }

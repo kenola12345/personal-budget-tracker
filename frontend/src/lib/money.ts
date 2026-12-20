@@ -1,35 +1,25 @@
-import { CURRENCIES, type CurrencyCode } from "@template/shared";
-
-/**
- * Amounts are integers in the currency's smallest unit (yen, cents). These helpers are the only
- * place that turns them into text and back. They never convert between currencies.
- */
-export function formatMoney(amount: number, currency: CurrencyCode): string {
-  const { decimals } = CURRENCIES[currency];
-  return new Intl.NumberFormat(undefined, {
+/** Everything is whole yen. These helpers are the only place amounts turn into text and back. */
+export function formatYen(amount: number): string {
+  return new Intl.NumberFormat("ja-JP", {
     style: "currency",
-    currency,
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(amount / 10 ** decimals);
+    currency: "JPY",
+    maximumFractionDigits: 0,
+  }).format(amount);
 }
 
-/** "1,234.56" -> 123456 (USD). Returns null for anything that isn't a valid amount in `currency`. */
-export function parseAmount(text: string, currency: CurrencyCode): number | null {
-  const { decimals } = CURRENCIES[currency];
-  const cleaned = text.replace(/[,\s]/g, "");
-  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(cleaned);
-  if (!match) return null;
-  const [, sign = "", whole = "", fraction = ""] = match;
-  if (fraction.length > decimals) return null;
-  // String math, not parseFloat: 0.1 + 0.2 style errors must never reach money.
-  const minor = Number(whole + fraction.padEnd(decimals, "0"));
-  if (!Number.isSafeInteger(minor) || minor > 2147483647) return null;
-  return sign ? -minor : minor;
+/** 1900 -> "1.9K", 2700000 -> "2.7M", 496 -> "496": short enough for a calendar cell. */
+export function compactYen(amount: number): string {
+  const abs = Math.abs(amount);
+  if (abs >= 1_000_000) return `${trim(abs / 1_000_000)}M`;
+  if (abs >= 1000) return `${trim(abs / 1000)}K`;
+  return String(abs);
 }
+const trim = (n: number): string => n.toFixed(1).replace(/\.0$/, "");
 
-/** 245000 (USD) -> "2450.00": the value to prefill into an amount input. */
-export function toInputAmount(amount: number, currency: CurrencyCode): string {
-  const { decimals } = CURRENCIES[currency];
-  return decimals === 0 ? String(amount) : (amount / 10 ** decimals).toFixed(decimals);
+/** "1,234" / "¥1234" -> 1234. Returns null for anything that is not a whole-yen amount. */
+export function parseYen(text: string): number | null {
+  const cleaned = text.normalize("NFKC").replace(/[,\s¥円]/g, "");
+  if (!/^-?\d+$/.test(cleaned)) return null;
+  const n = Number(cleaned);
+  return Number.isSafeInteger(n) && Math.abs(n) <= 2_000_000_000 ? n : null;
 }

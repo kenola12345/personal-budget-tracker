@@ -2,7 +2,7 @@
 
 ## Project
 
-**Personal Finance Tracker**, built from a full-stack TypeScript template: React + Express + Prisma + PostgreSQL, with JWT cookie auth. The product spec is the manifesto (balances, transactions, statement import, widgets); only the login page and profile fields exist so far. See `README.md` for setup and `docs/ARCHITECTURE.md` for the reasoning behind the layout.
+**Personal Finance Tracker**, built from a full-stack TypeScript template: React + Express + Prisma + PostgreSQL, with JWT cookie auth. It was rebuilt as a deliberately small app: the user pastes Yokohama VISA / PayPay card statements (or types spending by hand), types in their own bank / savings / cash balances (never changed automatically), records salary per month, and looks at a spending calendar plus habit insights. Everything is whole yen. Backend: `finance.*` (accounts, expenses, incomes, imports, overview); frontend: `features/finance`. See `README.md` for setup and `docs/ARCHITECTURE.md` for the reasoning behind the layout.
 
 When the user is **practicing by hand-writing code**, don't write the solution for them unless asked. Point to the equivalent example file, explain, or review what they wrote.
 
