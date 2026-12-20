@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type Express } from "express";
@@ -13,6 +16,8 @@ import { apiRouter } from "./routes/index.js";
  */
 export function createApp(): Express {
   const app = express();
+  // Behind the host's proxy (Railway): trust one hop so secure cookies and client IPs are right.
+  if (env.NODE_ENV === "production") app.set("trust proxy", 1);
 
   app.use(helmet());
   // credentials: true lets the browser send the auth cookie; origin must be explicit (not "*").
@@ -22,6 +27,15 @@ export function createApp(): Express {
 
   app.use("/api", apiRouter);
   app.use("/api", apiNotFound);
+
+  // In production one service serves the built frontend too, so the site and /api share an origin.
+  const dist = fileURLToPath(new URL("../../frontend/dist", import.meta.url));
+  if (env.NODE_ENV === "production" && existsSync(dist)) {
+    app.use(express.static(dist));
+    app.get(/^(?!\/api\/).*/, (_req, res) => {
+      res.sendFile("index.html", { root: dist });
+    });
+  }
 
   app.use(errorHandler);
   return app;
