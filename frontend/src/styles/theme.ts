@@ -4,34 +4,57 @@ import { createTheme } from "@mui/material/styles";
  * The MUI theme. These hex values mirror the `@theme` tokens in index.css (MUI needs real colour
  * values to compute hover/alpha shades), so change a brand colour in both places.
  */
+const SANS =
+  '"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Hiragino Sans", sans-serif';
+
 export const theme = createTheme({
   // The app is designed light-only ; never follow the OS dark mode.
   colorSchemes: { light: true, dark: false },
   palette: {
-    primary: { main: "#7c3aed", light: "#8b5cf6", dark: "#6d28d9" },
-    secondary: { main: "#8b5cf6" },
-    error: { main: "#dc2626" },
-    warning: { main: "#f59e0b" },
-    success: { main: "#16a34a" },
-    text: { primary: "#0f172a", secondary: "#64748b" },
-    background: { default: "#f4f4f6", paper: "#ffffff" },
-    divider: "#e6e6ec",
+    primary: { main: "#27845c", light: "#3a9a72", dark: "#1f6b4a" },
+    secondary: { main: "#3a9a72" },
+    error: { main: "#b8412e" },
+    warning: { main: "#a86a12" },
+    success: { main: "#27845c" },
+    text: { primary: "#17221d", secondary: "#6c756f" },
+    background: { default: "#f8f9f7", paper: "#ffffff" },
+    divider: "#e8ebe8",
   },
-  shape: { borderRadius: 16 },
+  shape: { borderRadius: 10 },
   typography: {
-    fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-    button: { textTransform: "none", fontWeight: 600 },
+    fontFamily: SANS,
+    button: { textTransform: "none", fontWeight: 500, letterSpacing: "-0.005em" },
   },
   components: {
-    MuiCssBaseline: { styleOverrides: { body: { backgroundColor: "#f4f4f6" } } },
+    MuiCssBaseline: { styleOverrides: { body: { backgroundColor: "#f8f9f7" } } },
     MuiButton: {
       defaultProps: { disableElevation: true },
-      styleOverrides: { root: { borderRadius: 999, paddingInline: "1.125rem" } },
+      styleOverrides: {
+        root: { borderRadius: 10, paddingInline: "1rem", minHeight: 40, transition: "all 120ms" },
+        contained: { "&:active": { transform: "scale(0.98)" } },
+        outlined: { borderColor: "#e8ebe8", "&:hover": { backgroundColor: "#f3f5f3" } },
+      },
     },
+    MuiIconButton: { styleOverrides: { root: { borderRadius: 10 } } },
     MuiPaper: { styleOverrides: { root: { backgroundImage: "none" } } },
-    MuiDialog: { styleOverrides: { paper: { borderRadius: "1.5rem" } } },
+    MuiDialog: {
+      styleOverrides: {
+        paper: {
+          borderRadius: 16,
+          border: "1px solid #e8ebe8",
+          boxShadow: "0 24px 60px rgb(23 34 29 / 0.14)",
+        },
+      },
+    },
     MuiOutlinedInput: {
-      styleOverrides: { root: { borderRadius: 12, backgroundColor: "#ffffff" } },
+      styleOverrides: {
+        root: {
+          borderRadius: 10,
+          backgroundColor: "#ffffff",
+          "& .MuiOutlinedInput-notchedOutline": { borderColor: "#e0e4e0" },
+          "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#c9cfc9" },
+        },
+      },
     },
   },
 });

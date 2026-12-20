@@ -15,7 +15,7 @@ export function HomePage() {
   const { data, isPending, isError } = useOverview(month);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 md:gap-5">
       {isPending ? (
         <Spinner />
       ) : isError ? (
@@ -27,12 +27,12 @@ export function HomePage() {
           <MonthSummary overview={data} />
           <SpendingCalendar overview={data} />
           {data.habits.some((h) => h.amount > 0) && (
-            <section aria-label="Habits to watch" className="card flex flex-col gap-3 p-5">
+            <section aria-label="Habits to watch" className="card flex flex-col gap-4 p-5 md:p-6">
               <div className="flex items-baseline justify-between">
-                <h3 className="font-semibold">Habits to watch</h3>
+                <h3 className="text-sm font-semibold">Habits to watch</h3>
                 <Link
                   to={`/insights?month=${month}`}
-                  className="text-sm font-medium text-brand-700"
+                  className="text-sm font-medium text-brand-700 underline-offset-4 hover:underline"
                 >
                   See all
                 </Link>

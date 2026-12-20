@@ -45,7 +45,7 @@ function AccountRow({ account }: { account: Account }) {
 
   if (editing) {
     return (
-      <li className="rounded-2xl bg-page p-3">
+      <li className="row p-3">
         <form
           onSubmit={save}
           noValidate
@@ -100,7 +100,7 @@ function AccountRow({ account }: { account: Account }) {
           setEditing(true);
         }}
         aria-label={`${account.name}, ${formatYen(account.balance)}. Tap to change`}
-        className="flex w-full items-center justify-between gap-3 rounded-2xl bg-page px-4 py-3 text-left"
+        className="press row flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left hover:border-brand-500/50"
       >
         <span className="min-w-0">
           <span className="block truncate font-medium">{account.name}</span>
@@ -108,7 +108,7 @@ function AccountRow({ account }: { account: Account }) {
             {KIND_LABEL[account.kind]} · updated {dayLabel(account.updatedAt.slice(0, 10))}
           </span>
         </span>
-        <span className="text-lg font-semibold tabular-nums">{formatYen(account.balance)}</span>
+        <span className="num text-base font-medium">{formatYen(account.balance)}</span>
       </button>
     </li>
   );
@@ -143,7 +143,7 @@ function AddAccountForm({ onDone }: { onDone: () => void }) {
       onSubmit={submit}
       noValidate
       aria-label="Add an account"
-      className="flex flex-col gap-3 rounded-2xl bg-page p-3"
+      className="row flex flex-col gap-3 p-3"
     >
       <FormField id="acc-new-name" name="name" label="Name" placeholder="Yokohama Bank" />
       <label htmlFor="acc-new-kind" className="flex flex-col gap-1 text-sm text-muted">
@@ -151,7 +151,7 @@ function AddAccountForm({ onDone }: { onDone: () => void }) {
         <select
           id="acc-new-kind"
           name="kind"
-          className="rounded-xl border border-line bg-surface px-3 py-2.5 text-base text-ink"
+          className="min-h-10 rounded-[10px] border border-[#e0e4e0] bg-surface px-3 text-base text-ink"
         >
           {ACCOUNT_KINDS.map((k) => (
             <option key={k} value={k}>
@@ -178,10 +178,13 @@ function AddAccountForm({ onDone }: { onDone: () => void }) {
 export function BalanceHero({ total, accounts }: { total: number; accounts: Account[] }) {
   const [adding, setAdding] = useState(false);
   return (
-    <section aria-label="What you have" className="card flex flex-col gap-4 p-5">
+    <section aria-label="What you have" className="card flex flex-col gap-5 p-5 md:p-6">
       <div>
-        <p className="text-sm text-muted">What you have</p>
-        <p className="text-5xl font-bold tracking-tight tabular-nums" data-testid="total-balance">
+        <p className="eyebrow">What you have</p>
+        <p
+          className="mt-1 num text-[2.5rem] leading-none font-medium sm:text-6xl"
+          data-testid="total-balance"
+        >
           {formatYen(total)}
         </p>
       </div>

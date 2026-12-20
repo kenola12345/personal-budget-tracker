@@ -14,11 +14,11 @@ export function AddPage() {
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("paste");
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Add</h2>
+      <h2 className="text-2xl font-semibold tracking-tight">Add</h2>
       <div
         role="tablist"
         aria-label="What to add"
-        className="grid grid-cols-3 gap-1 rounded-full bg-line p-1"
+        className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1"
       >
         {TABS.map((t) => (
           <button
@@ -29,15 +29,15 @@ export function AddPage() {
             onClick={() => {
               setTab(t.key);
             }}
-            className={`rounded-full px-2 py-2 text-sm font-medium ${
-              tab === t.key ? "bg-surface shadow-sm" : "text-muted"
+            className={`press min-h-10 rounded-lg px-1 text-[0.8125rem] font-medium whitespace-nowrap sm:px-2 sm:text-sm ${
+              tab === t.key ? "bg-brand-600 text-white" : "text-muted hover:text-ink"
             }`}
           >
             {t.label}
           </button>
         ))}
       </div>
-      <div className="card p-5" role="tabpanel">
+      <div className="card p-5 md:p-6" role="tabpanel">
         {tab === "paste" && <PasteImport />}
         {tab === "spending" && <ExpenseForm />}
         {tab === "income" && <IncomeForm />}

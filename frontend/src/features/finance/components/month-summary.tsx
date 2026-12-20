@@ -4,9 +4,11 @@ import { formatYen } from "@/lib/money";
 
 function Tile({ label, value, tone }: { label: string; value: string; tone: string }) {
   return (
-    <div className="card flex min-w-0 flex-col gap-1 p-3">
-      <span className="text-xs text-muted">{label}</span>
-      <span className={`truncate text-[0.95rem] font-bold tabular-nums sm:text-xl ${tone}`}>
+    <div className="flex min-w-0 flex-col gap-1 p-3 sm:p-4">
+      <span className="eyebrow">{label}</span>
+      <span
+        className={`truncate text-[0.95rem] font-semibold tracking-tight tabular-nums sm:text-xl ${tone}`}
+      >
         {value}
       </span>
     </div>
@@ -17,7 +19,10 @@ function Tile({ label, value, tone }: { label: string; value: string; tone: stri
 export function MonthSummary({ overview }: { overview: Overview }) {
   const { income, spent, saved } = overview;
   return (
-    <section aria-label="This month" className="grid grid-cols-3 gap-3">
+    <section
+      aria-label="This month"
+      className="card grid grid-cols-3 divide-x divide-line overflow-hidden"
+    >
       <Tile label="Came in" value={formatYen(income)} tone="text-income" />
       <Tile label="Spent" value={formatYen(spent)} tone="text-spend" />
       <Tile

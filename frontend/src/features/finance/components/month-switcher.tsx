@@ -13,7 +13,7 @@ export function MonthSwitcher({
   onChange: (month: string) => void;
 }) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between rounded-xl border border-line bg-surface px-1 py-1">
       <IconButton
         aria-label="Previous month"
         onClick={() => {
@@ -22,7 +22,7 @@ export function MonthSwitcher({
       >
         <ChevronLeftIcon />
       </IconButton>
-      <h2 className="text-lg font-semibold" aria-live="polite">
+      <h2 className="text-base font-semibold tracking-tight" aria-live="polite">
         {monthLabel(month)}
       </h2>
       <IconButton

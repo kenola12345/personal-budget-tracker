@@ -29,7 +29,7 @@ export function CategoryBars({
                   · {item.count} {item.count === 1 ? "time" : "times"}
                 </span>
               </span>
-              <span className="font-semibold tabular-nums">
+              <span className="num text-[0.8125rem] font-medium">
                 {formatYen(item.amount)}
                 {total ? (
                   <span className="text-xs font-normal text-muted">
@@ -39,9 +39,9 @@ export function CategoryBars({
                 ) : null}
               </span>
             </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-page" role="presentation">
+            <div className="h-1.5 overflow-hidden rounded-full bg-line" role="presentation">
               <div
-                className={`h-full rounded-full ${tone}`}
+                className={`bar-x h-full rounded-full ${tone}`}
                 style={{ width: `${String((item.amount / max) * 100)}%` }}
               />
             </div>

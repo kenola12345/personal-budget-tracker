@@ -17,10 +17,10 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-label={title} className="card flex flex-col gap-3 p-5">
+    <section aria-label={title} className="card flex flex-col gap-4 p-5 md:p-6">
       <div>
-        <h3 className="font-semibold">{title}</h3>
-        {hint && <p className="text-xs text-muted">{hint}</p>}
+        <h3 className="text-sm font-semibold">{title}</h3>
+        {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
       </div>
       {children}
     </section>
@@ -33,7 +33,7 @@ export function InsightsView({ overview }: { overview: Overview }) {
     overview;
   if (spent === 0) {
     return (
-      <p className="card p-6 text-center text-sm text-muted">
+      <p className="card border-dashed p-8 text-center text-sm text-muted">
         No spending in {monthLabel(overview.month)} yet. Paste a statement or add something and your
         habits show up here.
       </p>
@@ -50,7 +50,7 @@ export function InsightsView({ overview }: { overview: Overview }) {
         {habitTotal > 0 ? (
           <>
             <p className="text-sm">
-              <span className="font-semibold text-warn">{formatYen(habitTotal)}</span> went on
+              <span className="num font-medium text-warn">{formatYen(habitTotal)}</span> went on
               delivery, convenience stores, cafés and eating out (
               {String(Math.round((habitTotal / spent) * 100))}% of everything).
               {worst && (
@@ -67,7 +67,7 @@ export function InsightsView({ overview }: { overview: Overview }) {
           <p className="text-sm text-income">None this month. Nice.</p>
         )}
         {littleBuys.count > 0 && (
-          <p className="rounded-2xl bg-page p-3 text-sm">
+          <p className="row p-3 text-sm">
             🪙 {littleBuys.count} small {littleBuys.count === 1 ? "purchase" : "purchases"} under
             ¥1,000 added up to <span className="font-semibold">{formatYen(littleBuys.amount)}</span>
             .
@@ -87,7 +87,7 @@ export function InsightsView({ overview }: { overview: Overview }) {
                 {m.merchant}
                 <span className="text-xs text-muted"> · {m.count}×</span>
               </span>
-              <span className="font-semibold tabular-nums">{formatYen(m.amount)}</span>
+              <span className="num text-[0.8125rem] font-medium">{formatYen(m.amount)}</span>
             </li>
           ))}
         </ul>
@@ -106,7 +106,7 @@ export function InsightsView({ overview }: { overview: Overview }) {
             <li key={WEEKDAY_NAMES[i]} className="flex flex-1 flex-col items-center gap-1">
               <div className="flex h-24 w-full items-end">
                 <div
-                  className="w-full rounded-t-lg bg-spend"
+                  className="bar-y w-full rounded-t-md bg-spend"
                   style={{ height: `${String(Math.max(2, (amount / maxWeekday) * 100))}%` }}
                   title={formatYen(amount)}
                 />
@@ -117,18 +117,18 @@ export function InsightsView({ overview }: { overview: Overview }) {
         </ul>
       </Section>
 
-      <Section title="Last 6 months" hint="Came in (green) and spent (purple).">
+      <Section title="Last 6 months" hint="Came in (green) and spent (coral).">
         <ul className="flex items-end gap-2" aria-label="Months">
           {months.map((m) => (
             <li key={m.month} className="flex flex-1 flex-col items-center gap-1">
               <div className="flex h-28 w-full items-end gap-0.5">
                 <div
-                  className="w-1/2 rounded-t-md bg-income"
+                  className="bar-y w-1/2 rounded-t-md bg-income"
                   style={{ height: `${String(Math.max(2, (m.income / maxMonth) * 100))}%` }}
                   title={`Came in ${formatYen(m.income)}`}
                 />
                 <div
-                  className="w-1/2 rounded-t-md bg-spend"
+                  className="bar-y w-1/2 rounded-t-md bg-spend"
                   style={{ height: `${String(Math.max(2, (m.spent / maxMonth) * 100))}%` }}
                   title={`Spent ${formatYen(m.spent)}`}
                 />

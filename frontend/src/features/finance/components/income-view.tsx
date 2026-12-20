@@ -15,7 +15,7 @@ function IncomeRow({ income }: { income: Income }) {
   const [editing, setEditing] = useState(false);
   if (editing) {
     return (
-      <li className="rounded-2xl bg-page p-3">
+      <li className="row p-3">
         <IncomeForm
           income={income}
           onDone={() => {
@@ -26,12 +26,12 @@ function IncomeRow({ income }: { income: Income }) {
     );
   }
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-page px-4 py-3">
+    <li className="row flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
       <span className="min-w-0 flex-1 basis-28">
         <span className="block truncate font-medium">{income.label}</span>
         <span className="block text-xs text-muted">{dayLabel(income.date)}</span>
       </span>
-      <span className="shrink-0 font-semibold whitespace-nowrap text-income tabular-nums">
+      <span className="shrink-0 num font-medium whitespace-nowrap text-income">
         {formatYen(income.amount)}
       </span>
       <span className="flex w-full justify-end gap-1 sm:w-auto">
@@ -64,17 +64,19 @@ export function IncomeView({ month }: { month: string }) {
   const total = (data ?? []).reduce((sum, i) => sum + i.amount, 0);
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label="Came in" className="card flex flex-col gap-4 p-5">
+      <section aria-label="Came in" className="card flex flex-col gap-5 p-5 md:p-6">
         <div>
-          <p className="text-sm text-muted">Came in in {monthLabel(month)}</p>
-          <p className="text-4xl font-bold text-income tabular-nums">{formatYen(total)}</p>
+          <p className="eyebrow">Came in in {monthLabel(month)}</p>
+          <p className="mt-1 num text-4xl font-medium text-income">{formatYen(total)}</p>
         </div>
         {isPending ? (
           <Spinner />
         ) : isError ? (
           <ErrorMessage message="Could not load your income" />
         ) : data.length === 0 ? (
-          <p className="text-sm text-muted">Nothing added for this month yet.</p>
+          <p className="row border-dashed px-4 py-6 text-center text-sm text-muted">
+            Nothing added for this month yet.
+          </p>
         ) : (
           <ul className="flex flex-col gap-2" aria-label="Income">
             {data.map((i) => (
@@ -83,8 +85,8 @@ export function IncomeView({ month }: { month: string }) {
           </ul>
         )}
       </section>
-      <section aria-label="Add income" className="card flex flex-col gap-3 p-5">
-        <h3 className="font-semibold">Add income</h3>
+      <section aria-label="Add income" className="card flex flex-col gap-4 p-5 md:p-6">
+        <h3 className="text-sm font-semibold">Add income</h3>
         <IncomeForm month={month} />
       </section>
     </div>

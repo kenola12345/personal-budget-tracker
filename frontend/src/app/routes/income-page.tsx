@@ -6,7 +6,7 @@ export function IncomePage() {
   const [month, setMonth] = useMonth();
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Income</h2>
+      <h2 className="text-2xl font-semibold tracking-tight">Income</h2>
       <MonthSwitcher month={month} onChange={setMonth} />
       <IncomeView month={month} />
     </div>

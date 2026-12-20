@@ -39,7 +39,7 @@ function DayPreview({
     <div
       role="presentation"
       aria-hidden="true"
-      className={`pointer-events-none absolute bottom-full z-30 mb-2 hidden w-60 rounded-2xl bg-ink p-3 text-left text-white shadow-lg group-hover:block group-has-[:focus-visible]:block ${side}`}
+      className={`pointer-events-none absolute bottom-full z-30 mb-2 hidden w-60 rounded-xl bg-ink p-3 text-left text-white shadow-lg group-hover:block group-has-[:focus-visible]:block ${side}`}
     >
       <p className="mb-1.5 flex items-baseline justify-between gap-2 text-xs">
         <span className="font-semibold">{dayLabel(date)}</span>
@@ -91,9 +91,9 @@ export function SpendingCalendar({ overview }: { overview: Overview }) {
   };
 
   return (
-    <section aria-label="Spending calendar" className="card p-3 sm:p-4">
+    <section aria-label="Spending calendar" className="card p-3 sm:p-5">
       <div
-        className={`${GRID} mb-2 text-center text-[0.7rem] font-semibold tracking-wide text-muted uppercase`}
+        className={`${GRID} mb-2 text-center text-[0.65rem] font-medium tracking-wider text-muted uppercase`}
         aria-hidden="true"
       >
         {WEEKDAYS.map((d, i) => (
@@ -111,12 +111,12 @@ export function SpendingCalendar({ overview }: { overview: Overview }) {
               <span
                 key={`week-${String(week)}`}
                 aria-label={`Week ${String(week + 1)}: spent ${formatYen(spent)}`}
-                className="flex flex-col items-center justify-center rounded-lg bg-brand-50 px-0.5 text-center sm:rounded-xl"
+                className="flex flex-col items-center justify-center rounded-lg bg-page px-0.5 text-center sm:rounded-xl"
               >
                 <span className="text-[0.6rem] font-medium text-muted">W{week + 1}</span>
                 <span
-                  className={`text-[0.6rem] font-bold tabular-nums sm:text-sm ${
-                    spent > 0 ? "text-brand-700" : "text-muted"
+                  className={`text-[0.6rem] font-semibold tabular-nums sm:text-sm ${
+                    spent > 0 ? "text-ink" : "text-faint"
                   }`}
                 >
                   {spent > 0 ? `-${compactCurrency(spent)}` : "–"}
@@ -151,20 +151,20 @@ export function SpendingCalendar({ overview }: { overview: Overview }) {
                     setOpen(date);
                   }}
                   style={tint ? { backgroundColor: tint } : undefined}
-                  className={`flex aspect-square w-full min-w-0 flex-col items-start justify-between overflow-hidden rounded-xl border px-1 py-1 text-left transition hover:-translate-y-px hover:shadow-sm sm:p-2 ${
+                  className={`press flex aspect-square w-full min-w-0 flex-col items-start justify-between overflow-hidden rounded-[0.625rem] border px-1 py-1 text-left hover:border-brand-500/60 focus-visible:z-10 sm:p-2 ${
                     future
                       ? "future-day border-line"
                       : info && info.income > 0
-                        ? "border-income/30 bg-income/10"
+                        ? "border-income/25 bg-brand-50"
                         : tint
                           ? "border-transparent"
                           : "border-line bg-surface"
-                  } ${isToday ? "ring-2 ring-brand-600" : ""}`}
+                  } ${isToday ? "ring-2 ring-brand-600 ring-offset-1" : ""}`}
                 >
                   <span
                     className={`text-[0.7rem] ${
                       isToday
-                        ? "rounded-full bg-brand-600 px-1.5 font-bold text-white"
+                        ? "rounded-full bg-brand-600 px-1.5 font-semibold text-white"
                         : "font-medium text-muted"
                     }`}
                   >
@@ -176,7 +176,7 @@ export function SpendingCalendar({ overview }: { overview: Overview }) {
                     ))}
                   </span>
                   <span
-                    className={`w-full overflow-hidden text-center text-[0.65rem] font-bold tracking-tight tabular-nums sm:text-xs ${
+                    className={`w-full overflow-hidden text-center text-[0.65rem] font-semibold tracking-tight tabular-nums sm:text-xs ${
                       shown > 0 ? "text-income" : "text-spend"
                     }`}
                     aria-hidden="true"

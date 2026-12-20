@@ -10,7 +10,7 @@ export function InsightsPage() {
   const { data, isPending, isError } = useOverview(month);
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Insights</h2>
+      <h2 className="text-2xl font-semibold tracking-tight">Insights</h2>
       <MonthSwitcher month={month} onChange={setMonth} />
       {isPending ? (
         <Spinner />

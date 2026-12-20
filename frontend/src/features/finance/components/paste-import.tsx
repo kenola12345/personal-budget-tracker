@@ -66,8 +66,8 @@ export function PasteImport() {
       />
       {error && <ErrorMessage message={error} />}
       {result && (
-        <div role="status" className="rounded-2xl bg-page p-4 text-sm">
-          <p className="font-semibold">
+        <div role="status" className="row p-4 text-sm">
+          <p className="font-semibold text-brand-700">
             Added {result.added} from {SOURCE[result.source]} ({formatYen(result.addedAmount)})
           </p>
           {result.skipped > 0 && (
@@ -76,7 +76,7 @@ export function PasteImport() {
           <p className="mt-2">
             <Link
               to={`/?month=${result.firstDate.slice(0, 7)}`}
-              className="font-medium text-brand-700 underline"
+              className="font-medium text-brand-700 underline underline-offset-4"
             >
               See {dayLabel(result.firstDate)} on the calendar
             </Link>

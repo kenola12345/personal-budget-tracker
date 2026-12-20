@@ -3,39 +3,73 @@
 /*
  * Design tokens. Define colors/fonts/radii ONCE here and use the generated utilities
  * (text-spend, bg-card...) in components. Never hard-code hex values in JSX.
+ * Direction: calm, light, green accent. Type and spacing do the work, borders instead of shadows.
  */
 @theme {
-  --color-brand-50: #f5f3ff;
-  --color-brand-500: #8b5cf6;
-  --color-brand-600: #7c3aed;
-  --color-brand-700: #6d28d9;
-  --color-page: #f4f4f6;
+  --color-brand-50: #eef6f1;
+  --color-brand-100: #dcece3;
+  --color-brand-500: #3a9a72;
+  --color-brand-600: #27845c;
+  --color-brand-700: #1f6b4a;
+  --color-page: #f8f9f7;
   --color-surface: #ffffff;
-  --color-ink: #17171c;
-  --color-muted: #6b6b78;
-  --color-line: #e6e6ec;
-  --color-danger: #dc2626;
+  --color-ink: #17221d;
+  /* Secondary text. A touch darker than #929a94 so small labels still pass 4.5:1 on white. */
+  --color-muted: #6c756f;
+  /* Decoration only (dashes, placeholders): too light for body text. */
+  --color-faint: #929a94;
+  --color-line: #e8ebe8;
+  --color-danger: #b8412e;
 
   /* Colour means something: the same colour always carries the same meaning. */
-  --color-income: #16a34a; /* money in */
-  --color-spend: #9333ea; /* money out */
-  --color-warn: #f59e0b; /* habits to watch */
-  --color-balance: #17171c; /* what you have */
+  --color-income: #27845c; /* money in */
+  --color-spend: #c4553f; /* money out */
+  --color-warn: #a86a12; /* habits to watch */
+  --color-balance: #17221d; /* what you have */
 
-  --radius-card: 1.5rem;
+  --radius-card: 0.875rem;
   --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
+    "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Hiragino Sans", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   @apply bg-page font-sans text-ink antialiased;
+  font-feature-settings: "cv11", "ss01";
 }
 
-/* A white rounded card: every block on a page is one. */
+/* Money figures: monospaced numerals line up in lists and read at a glance. */
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Small uppercase label above a section or figure. */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* A white bordered block. Flat on purpose: a hairline border, no shadow. */
 .card {
   background: var(--color-surface);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
-  box-shadow: 0 1px 2px rgb(23 23 28 / 0.04);
+}
+
+/* A quiet inset row inside a card (accounts, transactions). */
+.row {
+  background: var(--color-page);
+  border: 1px solid var(--color-line);
+  border-radius: 0.625rem;
 }
 
 /* Days that have not happened yet in the calendar. */
@@ -43,6 +77,86 @@ body {
   background-image: repeating-linear-gradient(
     135deg,
     transparent 0 5px,
-    rgb(23 23 28 / 0.06) 5px 6px
+    rgb(23 34 29 / 0.05) 5px 6px
   );
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+/* ---- motion: short and quiet; everything is switched off for reduced-motion users ---- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.page-enter {
+  animation: rise 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.bar-x {
+  transform-origin: left;
+  animation: grow-x 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.bar-y {
+  transform-origin: bottom;
+  animation: grow-y 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.skeleton {
+  border-radius: 0.5rem;
+  background: linear-gradient(
+    90deg,
+    var(--color-line) 25%,
+    var(--color-page) 50%,
+    var(--color-line) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+.press {
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+.press:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -17,7 +17,7 @@ export function CategorySelect({
         id={id}
         name="category"
         defaultValue={defaultValue}
-        className="rounded-xl border border-line bg-surface px-3 py-2.5 text-base text-ink"
+        className="min-h-10 rounded-[10px] border border-[#e0e4e0] bg-surface px-3 text-base text-ink"
       >
         {allowGuess && <option value="">Guess from the name</option>}
         {CATEGORIES.map((c) => (
