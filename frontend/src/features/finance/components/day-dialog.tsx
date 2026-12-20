@@ -30,11 +30,11 @@ function ExpenseRow({ expense }: { expense: Expense }) {
   }
   const category = categoryOf(expense.category);
   return (
-    <li className="flex items-center gap-3 rounded-2xl bg-page px-3 py-2.5">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-page px-3 py-2.5">
       <span className="text-xl" aria-hidden="true">
         {category.emoji}
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 basis-28">
         <span className="block truncate text-sm font-medium">{expense.merchant}</span>
         <span className="block text-xs text-muted">
           {category.label}
@@ -42,8 +42,10 @@ function ExpenseRow({ expense }: { expense: Expense }) {
             ` · ${expense.source === "PAYPAY" ? "PayPay" : "Yokohama"}`}
         </span>
       </span>
-      <span className="font-semibold text-spend tabular-nums">{formatYen(expense.amount)}</span>
-      <span className="flex">
+      <span className="shrink-0 font-semibold whitespace-nowrap text-spend tabular-nums">
+        {formatYen(expense.amount)}
+      </span>
+      <span className="flex w-full justify-end sm:w-auto">
         <Button
           variant="secondary"
           aria-label={`Edit ${expense.merchant}`}

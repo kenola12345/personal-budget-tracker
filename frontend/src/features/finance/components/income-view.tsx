@@ -26,30 +26,34 @@ function IncomeRow({ income }: { income: Income }) {
     );
   }
   return (
-    <li className="flex items-center gap-3 rounded-2xl bg-page px-4 py-3">
-      <span className="min-w-0 flex-1">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-page px-4 py-3">
+      <span className="min-w-0 flex-1 basis-28">
         <span className="block truncate font-medium">{income.label}</span>
         <span className="block text-xs text-muted">{dayLabel(income.date)}</span>
       </span>
-      <span className="font-semibold text-income tabular-nums">{formatYen(income.amount)}</span>
-      <Button
-        variant="secondary"
-        aria-label={`Edit ${income.label}`}
-        onClick={() => {
-          setEditing(true);
-        }}
-      >
-        Edit
-      </Button>
-      <Button
-        variant="danger"
-        aria-label={`Delete ${income.label}`}
-        onClick={() => {
-          if (window.confirm(`Delete ${income.label}?`)) remove.mutate(income.id);
-        }}
-      >
-        Delete
-      </Button>
+      <span className="shrink-0 font-semibold whitespace-nowrap text-income tabular-nums">
+        {formatYen(income.amount)}
+      </span>
+      <span className="flex w-full justify-end gap-1 sm:w-auto">
+        <Button
+          variant="secondary"
+          aria-label={`Edit ${income.label}`}
+          onClick={() => {
+            setEditing(true);
+          }}
+        >
+          Edit
+        </Button>
+        <Button
+          variant="danger"
+          aria-label={`Delete ${income.label}`}
+          onClick={() => {
+            if (window.confirm(`Delete ${income.label}?`)) remove.mutate(income.id);
+          }}
+        >
+          Delete
+        </Button>
+      </span>
     </li>
   );
 }

@@ -8,7 +8,8 @@ import { useExpenses } from "../api/finance-queries";
 import { DayDialog } from "./day-dialog";
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
-const GRID = "grid grid-cols-[repeat(7,minmax(0,1fr))_5rem] gap-1.5";
+const GRID =
+  "grid grid-cols-[repeat(7,minmax(0,1fr))_3.25rem] gap-1 sm:grid-cols-[repeat(7,minmax(0,1fr))_5rem] sm:gap-1.5";
 
 /** Darker purple for a heavier spending day (0 to 28 percent of the spend colour). */
 function heat(spent: number, max: number): string | undefined {
@@ -110,11 +111,11 @@ export function SpendingCalendar({ overview }: { overview: Overview }) {
               <span
                 key={`week-${String(week)}`}
                 aria-label={`Week ${String(week + 1)}: spent ${formatYen(spent)}`}
-                className="flex flex-col items-center justify-center rounded-xl bg-brand-50 px-0.5 text-center"
+                className="flex flex-col items-center justify-center rounded-lg bg-brand-50 px-0.5 text-center sm:rounded-xl"
               >
                 <span className="text-[0.6rem] font-medium text-muted">W{week + 1}</span>
                 <span
-                  className={`text-[0.7rem] font-bold tabular-nums sm:text-sm ${
+                  className={`text-[0.6rem] font-bold tabular-nums sm:text-sm ${
                     spent > 0 ? "text-brand-700" : "text-muted"
                   }`}
                 >
