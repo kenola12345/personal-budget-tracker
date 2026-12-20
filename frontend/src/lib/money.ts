@@ -14,6 +14,10 @@ export function compactYen(amount: number): string {
   if (abs >= 1000) return `${trim(abs / 1000)}K`;
   return String(abs);
 }
+/** compactYen with the currency: 1900 -> "¥1.9K". */
+export function compactCurrency(amount: number): string {
+  return `¥${compactYen(amount)}`;
+}
 const trim = (n: number): string => n.toFixed(1).replace(/\.0$/, "");
 
 /** "1,234" / "¥1234" -> 1234. Returns null for anything that is not a whole-yen amount. */
