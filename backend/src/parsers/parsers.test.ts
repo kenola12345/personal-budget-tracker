@@ -51,7 +51,9 @@ describe("parseStatement", () => {
         "10,229.00\tJPY\t1.0000\t11/30",
       ].join("\n"),
     );
-    expect(s?.rows).toEqual([{ date: "2026-12-13", merchant: "ACS展覧会ショップ/NFC", amount: 2728 }]);
+    expect(s?.rows).toEqual([
+      { date: "2026-12-13", merchant: "ACS展覧会ショップ/NFC", amount: 2728 },
+    ]);
   });
 
   it("works without the header lines", () => {

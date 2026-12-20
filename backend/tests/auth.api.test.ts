@@ -1,9 +1,13 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { resetLoginThrottle } from "../src/lib/login-throttle.js";
 import { app, resetDb, signedUpAgent } from "./helpers.js";
 
-beforeEach(resetDb);
+beforeEach(async () => {
+  resetLoginThrottle();
+  await resetDb();
+});
 
 const valid = { email: "alice@example.com", password: "password123", name: "Alice" };
 
@@ -71,6 +75,31 @@ describe("POST /api/auth/login", () => {
       .expect(401);
     expect(wrong.body).toEqual(unknown.body);
     expect(wrong.body.error.code).toBe("INVALID_CREDENTIALS");
+  });
+});
+
+describe("login lockout", () => {
+  const attempt = (email: string, password: string) =>
+    request(app).post("/api/auth/login").send({ email, password });
+
+  it("locks the email after 5 wrong passwords, even for the right password", async () => {
+    await request(app).post("/api/auth/signup").send(valid).expect(201);
+    for (let i = 0; i < 5; i++) await attempt(valid.email, "wrong-password").expect(401);
+    const locked = await attempt(valid.email, valid.password).expect(429);
+    expect(locked.body.error.code).toBe("RATE_LIMITED");
+  });
+
+  it("locks unknown emails the same way so accounts can't be discovered", async () => {
+    for (let i = 0; i < 5; i++) await attempt("ghost@example.com", "whatever123").expect(401);
+    await attempt("ghost@example.com", "whatever123").expect(429);
+  });
+
+  it("a successful login resets the counter", async () => {
+    await request(app).post("/api/auth/signup").send(valid).expect(201);
+    for (let i = 0; i < 4; i++) await attempt(valid.email, "wrong-password").expect(401);
+    await attempt(valid.email, valid.password).expect(200);
+    for (let i = 0; i < 4; i++) await attempt(valid.email, "wrong-password").expect(401);
+    await attempt(valid.email, valid.password).expect(200);
   });
 });
 

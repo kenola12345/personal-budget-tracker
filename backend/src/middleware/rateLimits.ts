@@ -10,7 +10,7 @@ const body: ApiErrorBody = {
 /** Throttles login/signup per IP to slow down password guessing. Disabled in tests. */
 export const authRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 20,
+  limit: 10,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   skip: () => env.NODE_ENV === "test",

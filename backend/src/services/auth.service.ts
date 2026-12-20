@@ -9,6 +9,7 @@ import type {
 } from "@template/shared";
 
 import { AppError } from "../errors/AppError.js";
+import { lockedForSeconds, recordFailure, recordSuccess } from "../lib/login-throttle.js";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "../lib/password.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -55,9 +56,21 @@ export async function signup(input: SignupInput): Promise<User> {
 
 /** Same error for "no such email" and "wrong password" so attackers can't discover which emails exist. */
 export async function login(input: LoginInput): Promise<User> {
+  // Checked before bcrypt so a locked email costs the attacker nothing to learn and us nothing to compute.
+  const locked = lockedForSeconds(input.email);
+  if (locked > 0) {
+    throw new AppError(
+      "RATE_LIMITED",
+      `Too many failed attempts. Try again in ${String(Math.ceil(locked / 60))} minute(s)`,
+    );
+  }
   const row = await prisma.user.findUnique({ where: { email: input.email } });
   const ok = await verifyPassword(input.password, row?.passwordHash ?? DUMMY_HASH);
-  if (!row || !ok) throw new AppError("INVALID_CREDENTIALS", "Email or password is incorrect");
+  if (!row || !ok) {
+    recordFailure(input.email);
+    throw new AppError("INVALID_CREDENTIALS", "Email or password is incorrect");
+  }
+  recordSuccess(input.email);
   return toUser(row);
 }
 
