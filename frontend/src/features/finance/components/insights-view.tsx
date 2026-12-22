@@ -5,6 +5,41 @@ import { formatYen } from "@/lib/money";
 
 import { CategoryBars } from "./habit-list";
 
+/** One chart bar. Hover or focus shows the exact amount in a small tooltip above it. */
+function Bar({
+  pct,
+  tone,
+  tip,
+  className,
+}: {
+  pct: number;
+  tone: string;
+  tip: string;
+  className: string;
+}) {
+  const height = String(Math.max(2, pct));
+  return (
+    <div
+      tabIndex={0}
+      aria-label={tip}
+      className={`group relative flex h-full items-end rounded-t-md outline-offset-2 ${className}`}
+    >
+      <div
+        className={`bar-y w-full rounded-t-md transition-opacity group-hover:opacity-80 group-focus-visible:opacity-80 ${tone}`}
+        style={{ height: `${height}%` }}
+      />
+      <span
+        role="presentation"
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 z-10 hidden -translate-x-1/2 rounded-md bg-ink px-2 py-1 num text-xs whitespace-nowrap text-white shadow-lg group-hover:block group-focus-visible:block"
+        style={{ bottom: `calc(${height}% + 6px)` }}
+      >
+        {tip}
+      </span>
+    </div>
+  );
+}
+
 const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function Section({
@@ -104,11 +139,12 @@ export function InsightsView({ overview }: { overview: Overview }) {
         <ul className="flex items-end gap-2" aria-label="Spent per weekday">
           {weekdays.map((amount, i) => (
             <li key={WEEKDAY_NAMES[i]} className="flex flex-1 flex-col items-center gap-1">
-              <div className="flex h-24 w-full items-end">
-                <div
-                  className="bar-y w-full rounded-t-md bg-spend"
-                  style={{ height: `${String(Math.max(2, (amount / maxWeekday) * 100))}%` }}
-                  title={formatYen(amount)}
+              <div className="h-24 w-full">
+                <Bar
+                  className="w-full"
+                  tone="bg-spend"
+                  pct={(amount / maxWeekday) * 100}
+                  tip={`${WEEKDAY_NAMES[i] ?? ""} ${formatYen(amount)}`}
                 />
               </div>
               <span className="text-xs text-muted">{WEEKDAY_NAMES[i]}</span>
@@ -122,15 +158,17 @@ export function InsightsView({ overview }: { overview: Overview }) {
           {months.map((m) => (
             <li key={m.month} className="flex flex-1 flex-col items-center gap-1">
               <div className="flex h-28 w-full items-end gap-0.5">
-                <div
-                  className="bar-y w-1/2 rounded-t-md bg-income"
-                  style={{ height: `${String(Math.max(2, (m.income / maxMonth) * 100))}%` }}
-                  title={`Came in ${formatYen(m.income)}`}
+                <Bar
+                  className="h-28 w-1/2"
+                  tone="bg-income"
+                  pct={(m.income / maxMonth) * 100}
+                  tip={`Came in ${formatYen(m.income)}`}
                 />
-                <div
-                  className="bar-y w-1/2 rounded-t-md bg-spend"
-                  style={{ height: `${String(Math.max(2, (m.spent / maxMonth) * 100))}%` }}
-                  title={`Spent ${formatYen(m.spent)}`}
+                <Bar
+                  className="h-28 w-1/2"
+                  tone="bg-spend"
+                  pct={(m.spent / maxMonth) * 100}
+                  tip={`Spent ${formatYen(m.spent)}`}
                 />
               </div>
               <span className="text-xs text-muted">{monthLabel(m.month, true)}</span>

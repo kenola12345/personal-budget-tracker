@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   CreateAccountInput,
   CreateExpenseInput,
@@ -17,12 +17,22 @@ export const financeKeys = {
   incomes: (month: string) => ["finance", "incomes", month] as const,
 };
 
+// Overview and incomes keep the last month on screen while the next one loads, so switching months
+// doesn't flash the skeleton. Expenses don't: the day sheet would call a day empty using old data.
 export const useOverview = (month: string) =>
-  useQuery({ queryKey: financeKeys.overview(month), queryFn: () => api.fetchOverview(month) });
+  useQuery({
+    queryKey: financeKeys.overview(month),
+    queryFn: () => api.fetchOverview(month),
+    placeholderData: keepPreviousData,
+  });
 export const useExpenses = (month: string) =>
   useQuery({ queryKey: financeKeys.expenses(month), queryFn: () => api.fetchExpenses(month) });
 export const useIncomes = (month: string) =>
-  useQuery({ queryKey: financeKeys.incomes(month), queryFn: () => api.fetchIncomes(month) });
+  useQuery({
+    queryKey: financeKeys.incomes(month),
+    queryFn: () => api.fetchIncomes(month),
+    placeholderData: keepPreviousData,
+  });
 
 /** Any change can move totals, the calendar and the lists, so everything finance-related refetches. */
 function useChange<V, R>(fn: (v: V) => Promise<R>) {

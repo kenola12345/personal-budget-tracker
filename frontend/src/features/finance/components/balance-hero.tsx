@@ -1,5 +1,5 @@
 import { type Account, ACCOUNT_KINDS, type AccountKind } from "@template/shared";
-import { type SubmitEvent, useState } from "react";
+import { memo,type SubmitEvent, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/ui/error-message";
@@ -175,7 +175,7 @@ function AddAccountForm({ onDone }: { onDone: () => void }) {
 }
 
 /** The number to keep an eye on: everything you have, big, with each account under it. */
-export function BalanceHero({ total, accounts }: { total: number; accounts: Account[] }) {
+const BalanceHero = memo(({ total, accounts }: { total: number; accounts: Account[] }) => {
   const [adding, setAdding] = useState(false);
   return (
     <section aria-label="What you have" className="card flex flex-col gap-5 p-5 md:p-6">
@@ -221,4 +221,5 @@ export function BalanceHero({ total, accounts }: { total: number; accounts: Acco
       )}
     </section>
   );
-}
+});
+export { BalanceHero };

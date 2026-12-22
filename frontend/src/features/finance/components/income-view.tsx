@@ -60,11 +60,15 @@ function IncomeRow({ income }: { income: Income }) {
 
 /** What came in during the month (salary, overtime, anything else), with a form to add more. */
 export function IncomeView({ month }: { month: string }) {
-  const { data, isPending, isError } = useIncomes(month);
+  const { data, isPending, isError, isPlaceholderData } = useIncomes(month);
   const total = (data ?? []).reduce((sum, i) => sum + i.amount, 0);
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label="Came in" className="card flex flex-col gap-5 p-5 md:p-6">
+      <section
+        aria-label="Came in"
+        aria-busy={isPlaceholderData}
+        className={`card flex flex-col gap-5 p-5 transition-opacity md:p-6 ${isPlaceholderData ? "opacity-60" : ""}`}
+      >
         <div>
           <p className="eyebrow">Came in in {monthLabel(month)}</p>
           <p className="mt-1 num text-4xl font-medium text-income">{formatYen(total)}</p>

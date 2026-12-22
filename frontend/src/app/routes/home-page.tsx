@@ -12,7 +12,7 @@ import { useMonth } from "@/hooks/use-month";
 
 export function HomePage() {
   const [month, setMonth] = useMonth();
-  const { data, isPending, isError } = useOverview(month);
+  const { data, isPending, isError, isPlaceholderData } = useOverview(month);
 
   return (
     <div className="flex flex-col gap-4 md:gap-5">
@@ -24,8 +24,14 @@ export function HomePage() {
         <>
           <BalanceHero total={data.totalBalance} accounts={data.accounts} />
           <MonthSwitcher month={month} onChange={setMonth} />
-          <MonthSummary overview={data} />
-          <SpendingCalendar overview={data} />
+          {/* Faded while these still show the previous month. */}
+          <div
+            className={`flex flex-col gap-4 transition-opacity md:gap-5 ${isPlaceholderData ? "opacity-60" : ""}`}
+            aria-busy={isPlaceholderData}
+          >
+            <MonthSummary overview={data} />
+            <SpendingCalendar overview={data} />
+          </div>
           {data.habits.some((h) => h.amount > 0) && (
             <section aria-label="Habits to watch" className="card flex flex-col gap-4 p-5 md:p-6">
               <div className="flex items-baseline justify-between">

@@ -7,7 +7,7 @@ import { useMonth } from "@/hooks/use-month";
 
 export function InsightsPage() {
   const [month, setMonth] = useMonth();
-  const { data, isPending, isError } = useOverview(month);
+  const { data, isPending, isError, isPlaceholderData } = useOverview(month);
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-2xl font-semibold tracking-tight">Insights</h2>
@@ -17,7 +17,12 @@ export function InsightsPage() {
       ) : isError ? (
         <ErrorMessage message="Could not load your insights" />
       ) : (
-        <InsightsView overview={data} />
+        <div
+          className={`transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
+          aria-busy={isPlaceholderData}
+        >
+          <InsightsView overview={data} />
+        </div>
       )}
     </div>
   );
